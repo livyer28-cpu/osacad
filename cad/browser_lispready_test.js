@@ -1,0 +1,41 @@
+/* RC60 (Telegram 72499149): the LISP panel offers built-in ready scripts, DIMALL first, no pasting; file loading from storage still works. */
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dl42",PROF="/tmp/prof42_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const EXPECT_LEN = fs.readFileSync(__dirname+"/dall_sample.lsp","utf8").length;
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21037","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21037/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2.625,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ await E('localStorage.removeItem("osacad_lisp"); setLang("en");');
+ await E("document.getElementById('lc_open').click();1");await sleep(300);
+ ok("LISP panel opens",await E("!!document.getElementById('lispp')"));
+ ok("ready section lists DIMALL first",(await E("(()=>{const r=document.getElementById('lispready');return r?r.querySelector('.lisp_ready').textContent.includes('DIMALL'):false})()"))===true);
+ ok("embedded source is byte-identical to dall_sample.lsp (length "+EXPECT_LEN+")",(await E("DALL_SAMPLE.length"))===EXPECT_LEN&&(await E("DALL_SAMPLE.includes('*MINLEN* 130.0)'))")));
+ ok("Add button present while not loaded",(await E("document.querySelectorAll('#lispready .lisp_ready_add').length"))===1);
+ await E("document.querySelector('#lispready .lisp_ready_add').click();1");await sleep(400);
+ ok("tapping Add loads dall_sample.lsp with commands DIMALL and DALL",(await E("JSON.stringify(lispFiles.map(f=>f.name))")).includes("dall_sample.lsp")&&(await E("lispI.commands().join(',')")).includes("DIMALL")&&(await E("lispI.commands().join(',')")).includes("DALL"));
+ ok("card flips to the Added state",(await E("document.querySelectorAll('#lispready .lisp_ready_on').length"))===1);
+ ok("file still listed with its run buttons",(await E("[...document.querySelectorAll('.lisp_card .lisp_run')].map(b=>b.dataset.cmd).join(',')")).includes("DIMALL"));
+ await E("document.getElementById('lispclose').click();1");await sleep(200);
+ ok("run chips above the command box include DIMALL and DALL",(await E("[...document.querySelectorAll('#lispchips .lc_run')].map(b=>b.textContent).join('|')")).includes("DIMALL"));
+ const n0=await E("doc.add({t:'LINE',a:[0,0],b:[500,0]}), doc.ents.length");
+ await E("lispRun('DIMALL');1");await sleep(300);
+ ok("DIMALL asks for the offset",await E("!!document.getElementById('lispbar')"));
+ await E("document.getElementById('lispbarenter').click();1");await sleep(600);
+ const n1=await E("doc.ents.length");
+ ok("default offset: one aligned dimension drawn (6 entities, "+n0+"->"+n1+")",n1-n0===6);
+ ok("summary names what was found and dimensioned",(await E("document.getElementById('msg').textContent")).includes("1 dimensioned"));
+ await shot("lispready_en.png");
+ await E('setLang("ar")');await E("document.getElementById('lc_open').click();1");await sleep(300);
+ ok("Arabic panel shows the ready section",(await E("document.getElementById('lispready').textContent")).includes("جاهزة"));
+ await shot("lispready_ar.png");
+ await E("localStorage.removeItem('osacad_lisp');1");
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

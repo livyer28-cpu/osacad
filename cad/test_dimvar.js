@@ -1,0 +1,20 @@
+// Radius, diameter and horizontal/vertical linear dimensions (exploded geometry on layer DIM). Values are measured from the entities.
+const C = require("./cadcore.js"); let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); c ? pass++ : fail++; };
+const d = new C.Doc(); d.cmd("CIRCLE 10,10 7.5"); const cid = d.ents[0].id;
+let ids = d.cmd("DIMRAD " + cid + " 30"); const tx = id => d.get(id); const txt = ids.map(tx).find(e => e.t === "TEXT");
+ok(txt.s === "R7.5" && ids.every(i => tx(i).layer === "DIM"), "DIMRAD text is the measured radius R7.5, layer DIM: " + txt.s);
+const ln = tx(ids[0]); ok(Math.abs(Math.hypot(ln.b[0] - ln.a[0], ln.b[1] - ln.a[1]) - 7.5) < 1e-9 && Math.abs(ln.b[0] - (10 + 7.5 * Math.cos(Math.PI / 6))) < 1e-9, "DIMRAD line runs centre to the edge at 30 deg");
+ids = d.cmd("DIMDIA " + cid + " 200"); const t2 = ids.map(tx).find(e => e.t === "TEXT"), l2 = tx(ids[0]);
+ok(t2.s === "DIA 15" && Math.abs(Math.hypot(l2.b[0] - l2.a[0], l2.b[1] - l2.a[1]) - 15) < 1e-9, "DIMDIA text is the measured diameter and the line spans edge to edge: " + t2.s);
+ok(t2.rot >= 0 && t2.rot < 360 && !(t2.rot > 90 && t2.rot < 270), "text is never upside down: rot " + t2.rot);
+d.cmd("ARC 0,0 5 0 90"); const aid = d.ents[d.ents.length - 1].id; ok(d.cmd("DIMRAD " + aid + " 45").map(tx).find(e => e.t === "TEXT").s === "R5", "arc radius");
+let err = ""; try { d.cmd("LINE 0,0 1,1"); d.cmd("DIMRAD " + d.ents[d.ents.length - 1].id + " 0"); } catch (e) { err = e.message; } ok(/not a circle or arc/.test(err), "a line is refused: " + err);
+const n0 = d.ents.length; err = ""; try { d.cmd("DIMRAD " + cid); } catch (e) { err = e.message; } ok(err && d.ents.length === n0, "missing angle refused, nothing added: " + err);
+const t3 = d.cmd("DIMLIN 0,0 12,5 3 H").map(tx).find(e => e.t === "TEXT"); ok(t3.s === "12", "H linear measures |dx| = 12 (not the 13 slanted length): " + t3.s);
+const ids4 = d.cmd("DIMLIN 2,9 6,1 3 V"); ok(ids4.map(tx).find(e => e.t === "TEXT").s === "8", "V linear measures |dy| = 8 with points in any order");
+const mn = ids4.map(tx).filter(e => e.t === "LINE").flatMap(e => [e.a[0], e.b[0]]); ok(Math.max(...mn) > 2 + 2.9, "V positive offset is to the right (dimension line at x = 5)");
+const mh = d.cmd("DIMLIN 0,0 12,5 3 H").map(tx).filter(e => e.t === "LINE"); ok(Math.max(...mh.flatMap(e => [e.a[1], e.b[1]])) > 3, "H positive offset is above");
+err = ""; try { d.cmd("DIMLIN 0,0 0,5 3 H"); } catch (e) { err = e.message; } ok(/same X/.test(err), "zero measure refused: " + err);
+const out = C.toDXF(d, {}); const d2 = C.loadDXF(out); ok(d2.ents.length === d.ents.length, "all dimension parts survive save and reopen as plain entities: " + d2.ents.length);
+d.layers.DIM && (d.layers.DIM.lock = true); err = ""; try { d.cmd("DIMRAD " + cid + " 0"); } catch (e) { err = e.message; } ok(/locked/.test(err), "locked DIM layer refuses: " + err);
+console.log(fail ? "FAILED" : "ALL " + pass + " PASSED"); process.exit(fail ? 1 : 0);

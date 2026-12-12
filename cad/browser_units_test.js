@@ -1,0 +1,36 @@
+const { spawn } = require("child_process"), fs = require("fs"), assert = require("assert");
+const DL="/tmp/dl91",PROF="/tmp/prof91_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21087","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21087/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const ev=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:DL});
+ await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ const E=async x=>ev(x);
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');await E("window.confirm=()=>true;1");
+ await E("APP.ACT.wizard()");await sleep(200);
+ const ids=["w_blk_l","w_blk_h","w_blk_waste","w_til_a","w_til_b","w_til_waste"];
+ ok("six material-unit inputs are visible in the wizard",(await E("JSON.stringify("+JSON.stringify(ids)+".map(i=>!!document.getElementById(i)))"))==="[true,true,true,true,true,true]");
+ ok("section title says ASSUMED",/ASSUMED/.test(await E("[...document.querySelectorAll('#wiz legend')].map(l=>l.textContent).join('|')")));
+ ok("defaults shown are 0.4/0.2/5/0.6/0.6/10",(await E("JSON.stringify("+JSON.stringify(ids)+".map(i=>+document.getElementById(i).value))"))==="[0.4,0.2,5,0.6,0.6,10]");
+ await E("(()=>{const e=document.getElementById('w_blk_l');e.value='0.2';e.onchange()})()");
+ await E("document.getElementById('w_gen').click()");await sleep(600);
+ ok("generate with edited block size draws",(await E("!document.getElementById('wiz')"))===true&&(await E("APP.doc.ents.length"))>300);
+ const txt=await E("JSON.stringify(APP.doc.ents.filter(e=>e.t==='TEXT'||e.t==='MTEXT').map(e=>e.s||e.text||''))");
+ ok("take-off text on the sheets carries the block row with ASSUMED and the edited 0.2 size",/Wall blocks \(pcs\) ASSUMED 0\.2 x 0\.2 m, waste 5%/.test(txt));
+ ok("villa with an EDITED block size is not stamped as the untouched default",(await E("doc.gen===undefined")));
+ ok("take-off carries the tile row with ASSUMED in the visible part",/Floor tiles \(pcs\) ASSUMED 0\.6 x 0\.6 m, waste 10%/.test(txt));
+ await E("APP.ACT.wizard()");await sleep(200);
+ ok("edited block length persists when the wizard reopens",(await E("document.getElementById('w_blk_l').value"))==="0.2");
+ await E("(()=>{const e=document.getElementById('w_blk_l');e.value='-1';e.onchange();document.getElementById('w_gen').click()})()");await sleep(300);
+ ok("negative block length: either refused with an error or row says NOT COMPUTED, never a number",(await E("document.getElementById('w_err')&&document.getElementById('w_err').textContent.length"))>0||/NOT COMPUTED/.test(await E("JSON.stringify(APP.doc.ents.filter(e=>e.t==='TEXT').map(e=>e.s))")));
+ await E("APP.ACT.wizard()");await sleep(200);await E("(()=>{const e=document.getElementById('w_blk_l');e.value='0.4';e.onchange();document.getElementById('w_gen').click()})()");await sleep(600);
+ ok("villa with the default unit inputs is stamped as the default again",(await E("doc.gen"))==="villa094f:3");
+ fs.writeFileSync("/tmp/browser_units.log",log.join("\n"));console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

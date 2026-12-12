@@ -1,0 +1,36 @@
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dl41",PROF="/tmp/prof41_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21036","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21036/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2.625,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ await E('setLang("en")');
+ console.log("dbg",await E("document.getElementById(\"lispchips\")?document.getElementById(\"lispchips\").innerHTML.slice(0,80):\"nochips\""));
+ const vis=async sel=>JSON.parse(await E("(()=>{const b=document.querySelector('"+sel+"');if(!b)return 'null';const q=b.getBoundingClientRect();return JSON.stringify({l:q.left,r:q.right,t:q.top,b:q.bottom,vw:innerWidth,vh:innerHeight})})()"));
+ let o=await vis("#lispchips #lc_open");ok("LISP chip visible on the command bar with nothing loaded",o&&o.r-o.l>20&&o.l>=0&&o.r<=o.vw&&o.b<=o.vh);
+ await E("document.getElementById('lc_open').click();1");await sleep(300);
+ ok("chip opens the LISP panel",await E("!!document.getElementById('lispp')"));
+ ok("how-to-run line shown in the panel",(await E("document.getElementById('lispp').textContent")).includes("type the command name"));
+ await E("document.querySelector('.lisp_ex').click();1");await sleep(200);
+ await E("document.getElementById('lisp_paste').click();1");await sleep(400);
+ await E("document.getElementById('lispclose').click();1");await sleep(200);
+ const names=await E("JSON.stringify([...document.querySelectorAll('#lispchips .lc_run')].map(b=>b.textContent))");console.log("chips "+names);
+ ok("a run chip per loaded command appears",JSON.parse(names).length>=1&&JSON.parse(names)[0].includes("\u25B6"));
+ const n0=await E("doc.ents.length");
+ await E("document.querySelector('#lispchips .lc_run').click();1");await sleep(300);
+ ok("tapping the chip starts the command (asks for the first point)",await E("!!document.getElementById('lispbar')"));
+ await E("document.getElementById('lispbarcancel').click();1");await sleep(300);
+ ok("cancel leaves the drawing unchanged",(await E("doc.ents.length"))===n0);
+ await shot("lispchips_en.png");
+ await send("Page.navigate",{url:URL});await sleep(1200);
+ ok("chips survive a reload",(await E("document.querySelectorAll('#lispchips .lc_run').length"))>=1);
+ await E("localStorage.removeItem('osacad_lisp');1");
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

@@ -1,0 +1,20 @@
+// HATCHLINES command: hatch.js (supplied, unchanged) wired to closed straight polylines. Hand-checked counts.
+const CAD = require("./cadcore.js"); let bad = 0; const ok = (n, c, x) => { console.log((c ? "PASS " : "FAIL ") + n + (x ? " " + x : "")); if (!c) bad++; };
+const D = () => new CAD.Doc(), rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+let d = D(); const a = d.pline(rect(0, 0, 10, 6), true), n0 = d.ents.length;
+let r = d.hatchLines([a], 0, 1, 0, 0, 1000); ok("rect 10x6 spacing 1 angle 0: 6 lines on HATCHLINES", d.ents.length === n0 + 6 && d.ents.filter(e => e.layer === "HATCHLINES").length === 6 && d.layers.HATCHLINES.color === 3, r[0]);
+ok("single undo step removes all lines", d.undo() && d.ents.length === n0);
+d = D(); const o = d.pline(rect(0, 0, 10, 6), true), h = d.pline(rect(2, 2, 4, 4), true);
+d.hatchLines([o, h], 0, 1, 0, 0, 1000); const L = d.ents.filter(e => e.layer === "HATCHLINES");
+ok("hole: lines at y=2 and y=3 are split in two, none inside the hole", L.length === 6 + 2 && L.every(e => { const x = (e.a[0] + e.b[0]) / 2, y = e.a[1]; return !(x > 2 && x < 4 && y > 2 && y < 4); }));
+d = D(); const t = d.pline(rect(0, 0, 10, 6), true); const n1 = d.ents.length, u1 = d.undoS.length;
+let err = null; try { d.hatchLines([t], 0, 1e-9, 0, 0, 1000); } catch (e) { err = e.message; } ok("tiny spacing refused with an error, drawing unchanged", /maxSegs/.test(err || "") && d.ents.length === n1 && d.undoS.length === u1, err);
+err = null; try { d.hatchLines([t], 0, 1, 0, 0, 5); } catch (e) { err = e.message; } ok("maxSegs 5 on a 6-line fill refused, nothing drawn", !!err && d.ents.length === n1);
+err = null; try { d.hatchLines([t], 0, 0, 0, 0, 100); } catch (e) { err = e.message; } ok("spacing 0 refused (no default)", /spacing/.test(err || ""));
+const op = d.pline([[0, 0], [5, 5], [9, 0]], false); err = null; try { d.hatchLines([op], 0, 1, 0, 0, 100); } catch (e) { err = e.message; } ok("open polyline refused", /closed/.test(err || ""));
+const bp = d.pline([[0, 0], [2, 0]], true); d.get(bp).bul = [1, 0]; err = null; try { d.hatchLines([bp], 0, 1, 0, 0, 100); } catch (e) { err = e.message; } ok("arc edges refused, not flattened", /bulge/.test(err || ""));
+const ln = d.line([0, 0], [1, 1]); err = null; try { d.hatchLines([ln], 0, 1, 0, 0, 100); } catch (e) { err = e.message; } ok("a LINE is refused", !!err);
+d = D(); const c1 = d.pline(rect(0, 0, 10, 6), true); const m = d.cmd("HATCHLINES " + c1 + " 90 2 0 0 100"); ok("command: angle 90 spacing 2 -> 5 vertical lines (x=0,2,4,6,8)", d.ents.filter(e => e.layer === "HATCHLINES").length === 5, JSON.stringify(m).slice(0, 80));
+err = null; try { d.cmd("HATCHLINES " + c1 + " 90 2"); } catch (e) { err = e.message; } ok("command with missing numbers refused", /required/.test(err || ""));
+d = D(); const c2 = d.pline(rect(0, 0, 10, 6), true); d.layers.HATCHLINES = { color: 3, lock: true }; err = null; try { d.hatchLines([c2], 0, 1, 0, 0, 100); } catch (e) { err = e.message; } ok("locked HATCHLINES layer refuses and changes nothing", !!err && d.ents.filter(e => e.layer === "HATCHLINES").length === 0, err);
+process.exit(bad ? 1 : 0);

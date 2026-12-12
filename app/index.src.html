@@ -1,0 +1,103 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLDGEN - مولّد مخططات المباني (مفهومي)</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;margin:0;background:#f3f4f6;color:#111}
+header{background:#1f2937;color:#fff;padding:10px 16px}
+.warn{background:#fff3cd;border-bottom:2px solid #d39e00;padding:8px 16px;font-size:14px}
+main{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+form{flex:0 0 330px;background:#fff;padding:12px;border-radius:8px}
+fieldset{border:1px solid #ccc;margin:0 0 10px;border-radius:6px} legend{font-weight:bold}
+label{display:flex;justify-content:space-between;align-items:center;margin:4px 0;font-size:14px;gap:8px}
+input,select{width:150px;padding:3px} .view{flex:1;min-width:320px}
+.tabs{direction:rtl}.tabs button{margin:2px;padding:6px 10px;border:1px solid #888;background:#fff;border-radius:4px;cursor:pointer} .tabs button.on{background:#1f2937;color:#fff}
+#sheet{background:#fff;border:1px solid #999;border-radius:6px;padding:6px;margin-top:6px} #sheet{touch-action:none;overflow:hidden;cursor:grab}#sheet svg{width:100%;height:auto;max-height:70vh;display:block}
+.btn{padding:8px 12px;background:#0b6;color:#fff;border:0;border-radius:6px;cursor:pointer;margin:3px}
+#info{background:#fff;padding:8px;border-radius:6px;margin-top:8px;font-size:13px} .err{color:#b00}
+@media(max-width:700px){form{flex:1 1 100%}.view{min-width:0}label{font-size:15px}}@media print{header,.warn,form,.tabs,.btn,#info{display:none}#sheet{border:0}}</style></head><body>
+<header><b>BLDGEN</b> - مولّد مخططات المباني (مفهومي، يعمل بدون إنترنت)</header>
+<div class="warn">مخططات مفهومية فقط. الأساسات والهيكل والتسليح والسلالم غير مصمَّمة وغير معتمدة من مهندس. كل معايير القبول «لم يتم التحقق» حتى تُدخل من الكود والحسابات.</div>
+<main><form id="f">
+<fieldset><legend>1. المشروع</legend>
+<label>الدولة <select id="country"></select></label>
+<label>نوع المبنى <select id="type"><option value="Residential villa">فيلا سكنية</option><option value="Apartment block">عمارة شقق</option><option value="Office">مكاتب</option><option value="Clinic">عيادة</option><option value="Shop / commercial">محل / تجاري</option></select></label>
+<label>مساحة الدور (م²) <input id="area" type="number" step="any" value="150"></label>
+<label>نسبة الطول/العرض <input id="aspect" type="number" step="any" value="1.5"></label>
+<label>عدد الغرف في الدور <input id="rooms" type="number" value="6"></label></fieldset>
+<fieldset><legend>2. الأدوار والارتفاعات</legend>
+<label>عدد الأدوار <input id="floors" type="number" value="2"></label>
+<label>الارتفاع <select id="hmode"><option value="u">موحّد لكل الأدوار</option><option value="m">مختلف لكل دور</option></select></label>
+<label id="hu">الارتفاع الموحد (م) <input id="huv" type="number" step="any" value="3.2"></label>
+<div id="hm" style="display:none"></div></fieldset>
+<fieldset><legend>3. جدران وبلاطات وفتحات (م)</legend>
+<label>جدار خارجي <input id="ext_wall" type="number" step="any" value="0.25"></label><label>جدار داخلي <input id="int_wall" type="number" step="any" value="0.12"></label>
+<label>سمك البلاطة <input id="slab" type="number" step="any" value="0.2"></label><label>عرض الممر <input id="corridor" type="number" step="any" value="1.2"></label>
+<label>عرض فتحة السلم <input id="stair_w" type="number" step="any" value="2.6"></label>
+<label>عرض الباب <input id="door_w" type="number" step="any" value="0.9"></label><label>ارتفاع الباب <input id="door_h" type="number" step="any" value="2.1"></label>
+<label>عرض الشباك <input id="win_w" type="number" step="any" value="1.2"></label><label>ارتفاع الشباك <input id="win_h" type="number" step="any" value="1.2"></label>
+<label>ارتفاع الوزرة <input id="sill" type="number" step="any" value="0.9"></label><label>الپاراپيت <input id="parapet" type="number" step="any" value="1"></label></fieldset>
+<fieldset><legend>4. الحفر (مدخلات وليست تصميم)</legend>
+<label>عمق الحفر <input id="exc_depth" type="number" step="any" value="1.5"></label><label>مسافة العمل <input id="work_space" type="number" step="any" value="0.5"></label><label>بحر شبكة الأعمدة <input id="col_span" type="number" step="any" value="4"></label></fieldset>
+<fieldset><legend>5. التشطيبات</legend>
+<label>الأرضية <select id="finish_floor"><option value="Ceramic tile">سيراميك</option><option value="Porcelain">بورسلين</option><option value="Marble">رخام</option><option value="Terrazzo">تيرازو</option><option value="Vinyl">فينيل</option></select></label>
+<label>الجدران <select id="finish_wall"><option value="Plaster + paint">محارة + دهان</option><option value="Ceramic tile">سيراميك</option><option value="Stone cladding">تكسية حجر</option><option value="Gypsum board">ألواح جبس</option></select></label>
+<label>السقف <select id="finish_ceiling"><option value="Plaster + paint">محارة + دهان</option><option value="Gypsum false ceiling">سقف معلق جبس</option><option value="Exposed">خرسانة ظاهرة</option></select></label></fieldset>
+<button type="button" class="btn" id="gen">توليد</button>
+<div id="msg" class="err"></div></form>
+<div class="view"><div class="tabs" id="tabs"></div><div style="margin-top:6px"><button class="btn" id="zin" style="background:#555">＋</button><button class="btn" id="zout" style="background:#555">－</button><button class="btn" id="zreset" style="background:#555">ملائمة الشاشة</button> <span style="font-size:12px">اسحب للتحريك، العجلة أو قرصة بإصبعين للتكبير</span></div><div id="sheet"></div>
+<fieldset id="ed" style="background:#fff;margin-top:8px"><legend>محرر الغرف (تعديل الأسماء والعرض والشبابيك)</legend><label>الدور <select id="edlvl"></select></label><div id="edrows"></div><div style="font-size:12px">العرض نسبي داخل نفس الصف. لا يمكن حذف الأبواب هنا. الشبابيك: تحقق من متطلبات الإضاءة والتهوية بالكود.</div></fieldset><div><button class="btn" id="dxf">تنزيل DXF (هذه اللوحة)</button><button class="btn" id="dxfall">تنزيل كل اللوحات DXF</button><button class="btn" id="csv">تنزيل الجداول CSV</button><button class="btn" id="print">طباعة / PDF</button><button class="btn" id="save" style="background:#357">حفظ المشروع (JSON)</button><button class="btn" id="open" style="background:#357">فتح مشروع</button><input type="file" id="file" accept=".json" style="display:none"></div>
+<div id="info"></div></div></main>
+<script>/*ENGINE*/</script>
+<script>
+const $=i=>document.getElementById(i), B=BLDGEN; let G=null, cur=0, P=null;
+const AR_C={"Egypt":"مصر","Libya":"ليبيا","Saudi Arabia":"السعودية","United Arab Emirates":"الإمارات","Jordan":"الأردن","Algeria":"الجزائر","Tunisia":"تونس","Morocco":"المغرب","Sudan":"السودان","Iraq":"العراق","Kuwait":"الكويت","Qatar":"قطر","Oman":"عُمان","Turkey":"تركيا","United States":"الولايات المتحدة","United Kingdom":"المملكة المتحدة","EU member state (Eurocodes)":"دولة في الاتحاد الأوروبي (يوروكود)","Other / not listed":"دولة أخرى / غير مذكورة"};
+B.COUNTRIES.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=AR_C[c]||c;$("country").appendChild(o)});
+const AR_SHEET={"EXCAVATION":"الحفر","COLUMN":"شبكة الأعمدة (مبدئي)","FLOOR":"مسقط","SECTION":"قطاع","SOUTH":"واجهة جنوبية","SCHEDULES":"الجداول والكميات","DESIGN":"معايير القبول"};
+const arTab=s=>{const k=Object.keys(AR_SHEET).find(k=>s.title.startsWith(k));let t=AR_SHEET[k]||s.title;if(k==="FLOOR")t+=" "+s.title.match(/LEVEL (\d+)/)[1];return s.no+" "+t};
+function buildHm(){const n=Math.max(1,Math.min(30,+$("floors").value||1));$("hm").innerHTML="";for(let i=0;i<n;i++){const l=document.createElement("label");l.innerHTML=`ارتفاع الدور ${i+1} <input type="number" step="any" value="${(i<(window.HV||[]).length?HV[i]:+$("huv").value||3.2)}" class="hv">`;$("hm").appendChild(l)}}
+function toggle(){const m=$("hmode").value==="m";$("hm").style.display=m?"block":"none";$("hu").style.display=m?"none":"flex";if(m)buildHm()}
+$("hmode").onchange=toggle;$("floors").onchange=()=>{if($("hmode").value==="m")buildHm()};
+function read(){const p=Object.assign({},B.DEFAULT);p.ov=window.OV||{};["area","aspect","rooms","floors","ext_wall","int_wall","slab","corridor","stair_w","door_w","door_h","win_w","win_h","sill","parapet","exc_depth","work_space","col_span"].forEach(k=>p[k]=+$(k).value);
+ ["country","type","finish_floor","finish_wall","finish_ceiling"].forEach(k=>p[k]=$(k).value);
+ p.heights=$("hmode").value==="m"?[...document.querySelectorAll(".hv")].map(x=>+x.value):[+$("huv").value];return p}
+function validate(p){const e=[];["area","aspect","rooms","floors","ext_wall","int_wall","slab","corridor","stair_w","door_w","door_h","win_w","win_h","exc_depth","col_span"].forEach(k=>{if(!(p[k]>0))e.push("القيمة يجب أن تكون موجبة: "+k)});
+ if(p.heights.some(h=>!(h>0)))e.push("الارتفاعات يجب أن تكون موجبة");if(p.floors>30||p.rooms>40||p.aspect<0.3||p.aspect>6)e.push("حدود: أدوار≤30، غرف≤40، النسبة 0.3-6");
+ if(p.rooms>=2){const W=p.area/Math.sqrt(p.area*p.aspect);if(W<p.corridor+2.5)e.push("العرض صغير جدًا بالنسبة للممر: زِد المساحة أو قلّل النسبة");}
+ return e}
+function buildEd(){const sel=$("edlvl");const n=P.floors;const keep=sel.value||"0";sel.innerHTML="";for(let i=0;i<n;i++){const o=document.createElement("option");o.value=i;o.textContent="الدور "+(i+1);sel.appendChild(o)}sel.value=Math.min(+keep,n-1);fillEd()}
+function fillEd(){const f=+$("edlvl").value,lay=B.layout(P,f);$("edrows").innerHTML="";lay.rooms.forEach(r=>{const d=document.createElement("div");d.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:13px;border-bottom:1px solid #eee;padding-bottom:4px";const o=(P.ov||{})[r.key]||{};d.innerHTML=`<input class="en" data-k="${r.key}" value="${r.name}" style="width:120px"> <span>عرض نسبي</span><input class="ew" data-k="${r.key}" type="number" step="any" min="0.1" value="${o.weight||1}" style="width:60px"> <select class="edoor" data-k="${r.key}" style="width:80px"><option value="start" ${r.door==="start"?"selected":""}>باب: بداية</option><option value="center" ${r.door==="center"?"selected":""}>باب: منتصف</option><option value="end" ${r.door==="end"?"selected":""}>باب: نهاية</option></select> <button type="button" class="mv" data-k="${r.key}" data-d="-1">◀</button><button type="button" class="mv" data-k="${r.key}" data-d="1">▶</button> <label style="gap:3px"><input class="ewin" data-k="${r.key}" type="checkbox" ${r.win?"checked":""} style="width:auto"> شباك</label> <span>${r.net.toFixed(1)} م² (صافي)</span>`;$("edrows").appendChild(d)});
+ $("edrows").querySelectorAll("input,select").forEach(i=>i.onchange=editApply);$("edrows").querySelectorAll(".mv").forEach(b=>b.onclick=()=>moveRoom(b.dataset.k,+b.dataset.d))}
+function moveRoom(key,d){const f=+key.split("-")[0],lay=B.layout(P,f),r=lay.rooms.find(x=>x.key===key);const same=lay.rooms.filter(x=>x.band===r.band);const i=same.indexOf(r),j=i+d;if(j<0||j>=same.length)return;const a=key,b=same[j].key;
+ const cur0=editRead();const t=cur0[a];cur0[a]=cur0[b];cur0[b]=t;if(!tryApply(cur0))return;const keep=cur;G=B.generate(P);cur=Math.min(keep,G.sheets.length-1);show();persist();fillEd()}
+function editRead(){const ov={};document.querySelectorAll(".en").forEach(i=>{ov[i.dataset.k]={name:i.value}});document.querySelectorAll(".ew").forEach(i=>{ov[i.dataset.k].weight=+i.value});document.querySelectorAll(".ewin").forEach(i=>{ov[i.dataset.k].win=i.checked});document.querySelectorAll(".edoor").forEach(i=>{ov[i.dataset.k].door=i.value});return ov}
+function tryApply(newOv){const np=Object.assign({},P,{ov:Object.assign({},P.ov||{},newOv)});const er=B.validate(np);if(er.length){$("msg").innerHTML="تم رفض التعديل:<br>"+er.map(x=>"• "+x).join("<br>");fillEd();return false}$("msg").textContent="";P.ov=np.ov;window.OV=P.ov;return true}
+function editApply(){const ov=editRead();if(!tryApply(ov))return;const keep=cur;G=B.generate(P);cur=Math.min(keep,G.sheets.length-1);show();persist();fillEd()}
+let VB=null,VB0=null;
+function setVB(){const v=$("sheet").querySelector("svg");if(v&&VB)v.setAttribute("viewBox",VB.map(x=>x.toFixed(3)).join(" "))}
+function zoom(f,cx,cy){if(!VB)return;const [x,y,w,h]=VB;const px=cx==null?x+w/2:cx,py=cy==null?y+h/2:cy;let nw=w/f,nh=h/f;if(nw>VB0[2]*1.05){nw=VB0[2];nh=VB0[3]}if(nw<VB0[2]/40)return;VB=[px-(px-x)*nw/w,py-(py-y)*nh/h,nw,nh];setVB()}
+function pt(e){const v=$("sheet").querySelector("svg"),r=v.getBoundingClientRect();return[VB[0]+(e.clientX-r.left)/r.width*VB[2],VB[1]+(e.clientY-r.top)/r.height*VB[3]]}
+(function(){const el=$("sheet");const ptrs=new Map();
+ el.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,e);el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId)||!VB)return;const old=ptrs.get(e.pointerId);
+  if(ptrs.size===1){const v=el.querySelector("svg"),r=v.getBoundingClientRect();VB[0]-=(e.clientX-old.clientX)/r.width*VB[2];VB[1]-=(e.clientY-old.clientY)/r.height*VB[3];ptrs.set(e.pointerId,e);setVB()}
+  else if(ptrs.size===2){const o=[...ptrs.values()];const d0=Math.hypot(o[0].clientX-o[1].clientX,o[0].clientY-o[1].clientY);ptrs.set(e.pointerId,e);const n=[...ptrs.values()];const d1=Math.hypot(n[0].clientX-n[1].clientX,n[0].clientY-n[1].clientY);if(d0>0){const c=pt({clientX:(n[0].clientX+n[1].clientX)/2,clientY:(n[0].clientY+n[1].clientY)/2});zoom(d1/d0,c[0],c[1])}}});
+ const up=e=>ptrs.delete(e.pointerId);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+ el.addEventListener("wheel",e=>{if(!VB)return;e.preventDefault();const c=pt(e);zoom(e.deltaY<0?1.2:1/1.2,c[0],c[1])},{passive:false});
+ $("zin").onclick=()=>zoom(1.3);$("zout").onclick=()=>zoom(1/1.3);$("zreset").onclick=()=>{VB=VB0.slice();setVB()}})();
+function show(){const s=G.sheets[cur];$("sheet").innerHTML=B.toSVG(s);{const v=$("sheet").querySelector("svg");VB0=v.getAttribute("viewBox").split(" ").map(Number);VB=VB0.slice()}{const v=$("sheet").querySelector("svg");VB0=v.getAttribute("viewBox").split(" ").map(Number);VB=VB0.slice()}[...$("tabs").children].forEach((b,i)=>b.className=i===cur?"on":"")}
+function gen(){P=read();let e=validate(P);if(!e.length)e=B.validate(P);$("msg").innerHTML=e.map(x=>"• "+x).join("<br>");if(e.length)return;P.ov=window.OV||{};G=B.generate(P);cur=0;buildEd();$("tabs").innerHTML="";G.sheets.forEach((s,i)=>{const b=document.createElement("button");b.textContent=arTab(s);b.onclick=()=>{cur=i;show()};$("tabs").appendChild(b)});show();
+ $("info").innerHTML="<b>حالة التحقق:</b> الكميات هندسية فقط (مساحات/أحجام من المدخلات). متطلب قدرة تحمل التربة لكل بديل أساس: <b>غير محسوب</b> (لا توجد حاسبة معتمدة). كل معايير القبول: <b>لم يتم التحقق</b>. الكود: "+B.codeLead(P.country)}
+function dl(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:type||"application/dxf"}));a.download=name;a.click()}
+const fn=s=>s.no+"_"+s.title.replace(/[^A-Za-z0-9]+/g,"_").slice(0,30)+".dxf";
+$("gen").onclick=gen;$("dxf").onclick=()=>G&&dl(fn(G.sheets[cur]),B.toDXF(G.sheets[cur]));
+$("dxfall").onclick=()=>G&&G.sheets.forEach((s,i)=>setTimeout(()=>dl(fn(s),B.toDXF(s)),i*300));
+$("csv").onclick=()=>{if(!G)return;dl("rooms_finishes.csv",B.toCSV(["room","name","area_m2","floor","wall","ceiling"],G.schedule),"text/csv");setTimeout(()=>dl("quantities.csv",B.toCSV(["item","value"],G.quantities),"text/csv"),300)};
+$("print").onclick=()=>window.print();
+const KEYS=["area","aspect","rooms","floors","ext_wall","int_wall","slab","corridor","stair_w","door_w","door_h","win_w","win_h","sill","parapet","exc_depth","work_space","col_span","country","type","finish_floor","finish_wall","finish_ceiling"];
+function apply(p){window.OV=p.ov||{};KEYS.forEach(k=>{if(p[k]!==undefined&&$(k))$(k).value=p[k]});if(p.heights&&p.heights.length>1){window.HV=p.heights;$("hmode").value="m"}else{$("hmode").value="u";if(p.heights&&p.heights.length)$("huv").value=p.heights[0]}toggle()}
+function persist(){try{localStorage.setItem("bldgen_project",JSON.stringify(read()))}catch(e){}}
+$("save").onclick=()=>{persist();dl("bldgen_project.json",JSON.stringify({app:"BLDGEN",version:1,params:read()},null,1),"application/json")};
+$("open").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!=="BLDGEN")throw 0;apply(j.params);gen()}catch(x){$("msg").textContent="ملف مشروع غير صالح"}};r.readAsText(f)};
+try{const sv=localStorage.getItem("bldgen_project");if(sv)apply(JSON.parse(sv))}catch(e){}
+document.getElementById("f").addEventListener("change",persist);if(!localStorage.getItem("bldgen_project"))$("country").value="Other / not listed";gen();
+</script></body></html>

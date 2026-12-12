@@ -1,0 +1,41 @@
+const { spawn } = require("child_process"), fs = require("fs"), assert = require("assert");
+const DL="/tmp/dl14",PROF="/tmp/prof14_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21032","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21032/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const ev=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:DL});
+ await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ const E=async x=>ev(x);const msg=()=>E("document.getElementById('msg').textContent");
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');
+ const hts=async()=>JSON.parse(await E("JSON.stringify([...document.querySelectorAll('#bar button')].map(b=>Math.round(b.getBoundingClientRect().height)))"));
+ await E('setLang("en")');
+ const setv=async(id,v)=>{await E("(()=>{const i=document.getElementById('"+id+"');i.value="+JSON.stringify(v)+";i.dispatchEvent(new Event('input'));return 1})()")};
+ const out=()=>E("document.getElementById('ld_out').textContent");
+ await E("document.querySelector('#dock .dk[data-dk=\"measure\"]').click();1");await sleep(250);
+ ok("Measure ribbon has the level difference command",(await E("!!document.querySelector('#tray .tb[data-id=\"leveldiff\"]')"))===true);
+ await E("document.querySelector('#tray .tb[data-id=\"leveldiff\"]').click();1");await sleep(200);
+ ok("panel opens with three fields",(await E("!!document.getElementById('ldp')&&['ld_l1','ld_l2','ld_run'].every(i=>!!document.getElementById(i))"))===true);
+ await setv("ld_l1","12.35");await setv("ld_l2","11.80");
+ let o=await out();ok("12.35 to 11.80: difference 0.55, second is lower: "+o,/0\.55/.test(o)&&/lower/.test(o)&&!/Slope/.test(o));
+ await setv("ld_run","4.5");o=await out();ok("with 4.5 run: slope 12.2222% and 1:8.1818: "+o,/12\.2222%/.test(o)&&/1:8\.1818/.test(o)&&/6\.9/.test(o));
+ await setv("ld_l1","٣٫٥");await setv("ld_l2","5,0");await setv("ld_run","");o=await out();ok("Arabic digits and comma decimals read correctly: "+o,/1\.5/.test(o)&&/higher/.test(o));
+ await setv("ld_l2","abc");o=await out();ok("text is refused, not guessed: "+o,/valid numbers/.test(o));
+ await setv("ld_l2","5");await setv("ld_run","0");o=await out();ok("zero run is refused: "+o,/above zero/.test(o));
+ await setv("ld_run","-3");o=await out();ok("negative run is refused",/above zero/.test(o));
+ await setv("ld_l2","3.5");await setv("ld_run","");o=await out();ok("equal levels say same level: "+o,/same level/.test(o));
+ await E("document.getElementById('ld_close').click();1");ok("panel closes",(await E("!document.getElementById('ldp')"))===true);
+ await E("document.getElementById('cmd').value='LEVELDIFF 10 12 8';runCmd();1");let m=await msg();ok("command line LEVELDIFF 10 12 8: "+m,/2/.test(m)&&/25%/.test(m)&&/1:4/.test(m));
+ await E("document.getElementById('cmd').value='LEVELDIFF 10 x';runCmd();1");m=await msg();ok("command line refuses bad input: "+m,/valid numbers/.test(m));
+ await E('setLang("ar")');ok("Arabic label",(await E("t('leveldiff')"))==="فرق المناسيب");
+
+ console.log(log.join("\n"));console.log(process.exitCode?"FAILED":"ALL PASS "+log.length);ch.kill();process.exit(process.exitCode||0);
+})();

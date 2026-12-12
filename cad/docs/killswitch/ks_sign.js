@@ -1,0 +1,8 @@
+// Owner-side tool for the OSACAD stop switch. Run it on YOUR machine only; keep the private key file secret and never ship it.
+//   node ks_sign.js genkey  <private-key-file>          creates a P-256 key pair; prints the public key (base64) to put in KS_CFG.pub
+//   node ks_sign.js sign    <private-key-file> <seq> <ok|stop> "<message>"   prints the status JSON to publish at KS_CFG.url
+// seq must grow with every publication (a lower seq is ignored by the app, which blocks replay of an old file).
+const crypto = require("crypto"), fs = require("fs"); const [, , cmd, kf, seq, state, msg] = process.argv;
+if (cmd === "genkey" && kf) { if (fs.existsSync(kf)) { console.error("refusing to overwrite " + kf); process.exit(1); } const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }); fs.writeFileSync(kf, privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 }); const j = publicKey.export({ format: "jwk" }); console.log(Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]).toString("base64")); }
+else if (cmd === "sign" && kf && seq != null && (state === "ok" || state === "stop")) { const n = Number(seq); if (!Number.isInteger(n) || n < 0) { console.error("seq must be a non-negative integer"); process.exit(1); } const m = msg || ""; if (m.length > 300) { console.error("message over 300 characters"); process.exit(1); } const sig = crypto.sign("sha256", Buffer.from("OSACAD-KS1|" + n + "|" + state + "|" + m), { key: fs.readFileSync(kf), dsaEncoding: "ieee-p1363" }); console.log(JSON.stringify({ v: 1, seq: n, state, msg: m, sig: sig.toString("base64") })); }
+else { console.error("usage: see the header of this file"); process.exit(1); }

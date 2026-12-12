@@ -1,0 +1,58 @@
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dl21",PROF="/tmp/prof21_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21058","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21058/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');
+ await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
+ ok("File ribbon has Photo",(await E("!!document.querySelector('#tray .tb[data-id=\"photo\"]')"))===true);
+ await E("APP.doc.cmd('LINE 0,0 10,0');APP.doc.cmd('LINE 0,0 0,6');APP.view().s=20;APP.view().ox=60;APP.view().oy=330;APP.draw();1");
+ const n0=await E("APP.doc.ents.length");
+ await E("APP.ACT.photo();1");await sleep(60);
+ await E("document.getElementById('ph_place').click();1");ok("no photo refused",/Choose a photo first/.test(await E("document.getElementById('ph_out').textContent")));
+ // make a 200x100 test image (red left half, blue right half) and feed through the real loader
+ const res=await E("new Promise(r=>{const c=document.createElement('canvas');c.width=200;c.height=100;const x=c.getContext('2d');x.fillStyle='#e22';x.fillRect(0,0,100,100);x.fillStyle='#24e';x.fillRect(100,0,100,100);c.toBlob(b=>{const u=URL.createObjectURL(b);phLoad(u,cv=>{photoImg=cv;r(cv?cv.width+'x'+cv.height:'null')})})})");
+ ok("real loader decodes the image: "+res,res==="200x100");
+ await E("APP.ACT.photo();1");await sleep(60);
+ await E("document.getElementById('ph_place').click();1");ok("missing width refused",/width must be/.test(await E("document.getElementById('ph_out').textContent")));
+ await E("document.getElementById('ph_w').value='1,500';document.getElementById('ph_place').click();1");ok("ambiguous 1,500 width refused",/width must be/.test(await E("document.getElementById('ph_out').textContent")));
+ await E("document.getElementById('ph_w').value='10';document.getElementById('ph_place').click();1");await sleep(50);
+ ok("armed after valid width",(await E("!!pendingPhoto&&!document.getElementById('php')"))===true);
+ await E("APP.tap(W2S([0,0]));1");await sleep(60);
+ const ph=JSON.parse(await E("JSON.stringify({w:photo.w,h:photo.h,x:photo.x,y:photo.y,op:photo.op})"));
+ ok("placed 10 wide, height 5 from the 2:1 proportions, at the tapped corner",ph.w===10&&ph.h===5&&Math.abs(ph.x)<0.6&&Math.abs(ph.y)<0.6&&ph.op===0.35);
+ ok("photo adds no drawing entity",(await E("APP.doc.ents.length"))===n0);
+ // pixel check: left half red-ish, right half blue-ish at screen positions
+ const px=JSON.parse(await E("(()=>{const c=document.getElementById('cv'),x=c.getContext('2d'),d=c.width/c.getBoundingClientRect().width;const g=(wx,wy)=>{const s=W2S([wx,wy]);const p=x.getImageData(Math.round(s[0]*d),Math.round(s[1]*d),1,1).data;return [p[0],p[1],p[2]]};return JSON.stringify([g(2.5,3.5),g(7.5,3.5),g(15,3.5)])})()"));
+ ok("left half red-dominant, right half blue-dominant, outside photo untouched: "+JSON.stringify(px),px[0][0]>px[0][2]&&px[1][2]>px[1][0]&&px[2][0]<40&&px[2][2]<40);
+ await shot("design_r9p_photo_en.png");
+ await E("fname='other_file';draw();1");ok("photo is cleared when another file is current",(await E("photo===null"))===true);
+ await E("fname='drawing.dxf';photoImg=null;1");
+ await E("(()=>{const c=document.createElement('canvas');c.width=20;c.height=10;pendingPhoto={cv:c,w:4,op:0.5,file:pinsKey()};pendingPin={text:'p',date:'d',file:pinsKey()};zonePts=null;return 1})()");
+ await E("tool='SELECT';cancelToolAction();1");ok("Escape with the Select tool disarms an armed photo and pin",(await E("pendingPhoto===null&&pendingPin===null"))===true);
+ await E("(()=>{const c=document.createElement('canvas');c.width=20;c.height=10;pendingPhoto={cv:c,w:4,op:0.5,file:pinsKey()};return 1})()");await E("fname='x2';1");await E("APP.tap([200,250]);1");
+ ok("a photo armed in one file is not placed in another, with a message",(await E("photo===null&&pendingPhoto===null"))===true&&/Cancel/.test(await E("document.getElementById('msg').textContent")));await E("fname='drawing.dxf';1");
+ await E("(()=>{const c=document.createElement('canvas');c.width=20;c.height=10;photoImg=c;pendingPin={text:'p',date:'d',file:pinsKey()};zonePts={name:'z',pts:[],file:zonesKey()};return 1})()");
+ await E("APP.ACT.photo();1");await sleep(60);await E("document.getElementById('ph_w').value='5';document.getElementById('ph_place').click();1");
+ ok("arming a photo clears a waiting pin and zone",(await E("!!pendingPhoto&&pendingPin===null&&zonePts===null"))===true);
+ await E("APP.ACT.zones();1");await sleep(60);await E("document.getElementById('zn_name').value='n';document.getElementById('zn_draw').click();1");
+ ok("arming a zone clears a waiting photo",(await E("!!zonePts&&pendingPhoto===null&&pendingPin===null"))===true);
+ await E("APP.ACT.tasks();1");await sleep(60);await E("document.getElementById('tk_text').value='t';document.getElementById('tk_add').click();1");
+ ok("arming a pin clears a waiting zone and photo",(await E("!!pendingPin&&zonePts===null&&pendingPhoto===null"))===true);await E("pendingPin=null;1");
+ await E("zonePts={name:'z',pts:[[0,0],[1,0],[1,1]],file:'osacad_zones:other'};finishZone();1");ok("silent zone discard now says so",/Cancel/.test(await E("document.getElementById('msg').textContent")));
+ await E("setTool('LINE');pendingPhoto=null;1");
+ await E("APP.ACT.photo();1");await sleep(60);await E("document.getElementById('ph_remove').click();1");ok("remove clears the photo",(await E("photo===null"))===true);
+ await E("(()=>{const c=document.createElement('canvas');return 1})()");
+ const bad=await E("new Promise(r=>{const b=new Blob(['not an image'],{type:'image/png'});phLoad(URL.createObjectURL(b),c=>r(c===null))})");ok("a non-image file is refused",bad===true);
+ await E('setLang("ar")');await E("APP.ACT.photo();1");await sleep(60);ok("Arabic title",(await E("document.querySelector('#php h2').textContent"))==="صورة موقع فوق الرسمة");
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

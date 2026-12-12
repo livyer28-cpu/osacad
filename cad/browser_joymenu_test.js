@@ -1,0 +1,42 @@
+// RC81: the joystick as its own item in the app menu, one switch shared with the snap-fan chip.
+const { spawn } = require("child_process"), fs = require("fs");
+const PROF = "/tmp/prof_joymenu_" + process.pid + Date.now(), URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+ const ch = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=21061", "--user-data-dir=" + PROF, "about:blank"], { stdio: "ignore" });
+ let ws; for (let i = 0; i < 40; i++) { try { const t = await (await fetch("http://127.0.0.1:21061/json")).json(); ws = new WebSocket(t.find(x => x.type === "page").webSocketDebuggerUrl); break } catch (e) { await sleep(250) } }
+ await new Promise(r => ws.onopen = r); let id = 0; const pend = {}; const errs = [];
+ ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === "Runtime.exceptionThrown") errs.push(d.params.exceptionDetails.text); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id] } };
+ const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })) });
+ const E = async e => { const r = (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) return "EXC:" + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || "").slice(0, 160); return r.result.value };
+ const log = []; const ok = (n, c) => { log.push((c ? "PASS " : "FAIL ") + n); if (!c) process.exitCode = 1 };
+ await send("Page.enable"); await send("Runtime.enable");
+ await send("Emulation.setDeviceMetricsOverride", { width: 412, height: 915, deviceScaleFactor: 2, mobile: true });
+ const pre = "(function(){if(!localStorage.getItem('__seeded')){localStorage.clear();localStorage.setItem('__seeded','1');localStorage.removeItem('bldgen_joy')}localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:'engineer'}));localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_lang','ar');localStorage.setItem('osacad_tour_v1','1')})();";
+ await send("Page.addScriptToEvaluateOnNewDocument", { source: pre });
+ await send("Page.navigate", { url: URL }); await sleep(2500);
+ const menuBtn = "(()=>{const b=[...document.querySelectorAll('#quickrow button')].find(x=>(x.textContent||'').trim()==='عصاية');return b||null})()";
+ await E("document.getElementById('menubtn').click();1"); await sleep(350);
+ ok("menu opens", (await E("document.getElementById('pop') && getComputedStyle(document.getElementById('pop')).display")) === "block");
+ ok("menu has an عصاية item in the quick row", (await E("(()=>{const b=" + menuBtn + ";return !!b})()")) === true);
+ ok("it sits in the same row as تحويل DWG/DXF and LISP", (await E("(()=>{const row=document.getElementById('quickrow');if(!row)return false;const txt=[...row.querySelectorAll('button')].map(x=>(x.textContent||'').trim());return txt.includes('عصاية')&&txt.includes('LISP')&&txt.some(x=>x.includes('DWG'))})()")) === true);
+ ok("joystick starts off", (await E("APP.joy.on")) === false);
+ await E("(()=>{const b=" + menuBtn + ";b.click();return 1})()"); await sleep(400);
+ ok("menu item turns the joystick on", (await E("APP.joy.on")) === true);
+ ok("menu item saves the same state key", (await E("localStorage.getItem('bldgen_joy')")) === "1");
+ ok("menu item shows the joystick message", String(await E("document.getElementById('msg').textContent")).indexOf("عصاية الرسم شغالة") >= 0);
+ ok("the fan chip now reads as on", (await E("(()=>{const c=document.querySelector('#snapbar button[data-sb=\"joy\"]');return c? (c.getAttribute('aria-pressed')==='true'||c.classList.contains('on')) : false})()")) === true);
+ await E("(()=>{const c=document.querySelector('#snapbar button[data-sb=\"joy\"]');c.click();return 1})()"); await sleep(300);
+ ok("chip turns it off", (await E("APP.joy.on")) === false && (await E("localStorage.getItem('bldgen_joy')")) === "0");
+ await send("Page.navigate", { url: URL }); await sleep(2500);
+ ok("after a reload it is still off", (await E("APP.joy.on")) === false);
+ ok("chip and menu agree after the reload", (await E("(()=>{const c=document.querySelector('#snapbar button[data-sb=\"joy\"]');return c?(c.getAttribute('aria-pressed')==='false'):false})()")) === true);
+ await E("document.getElementById('menubtn').click();1"); await sleep(300);
+ await E("(()=>{const b=" + menuBtn + ";b.click();return 1})()"); await sleep(400);
+ await send("Page.navigate", { url: URL }); await sleep(2500);
+ ok("turned on from the menu it stays on after a reload", (await E("APP.joy.on")) === true && (await E("localStorage.getItem('bldgen_joy')")) === "1");
+ ok("only one switch: chip and menu both report on", (await E("(()=>{const c=document.querySelector('#snapbar button[data-sb=\"joy\"]');return c&&(c.getAttribute('aria-pressed')==='true'||c.classList.contains('on'))})()")) === true);
+ await E("(()=>{const c=document.querySelector('#snapbar button[data-sb=\"joy\"]');c.click();return 1})()"); await sleep(300);
+ ok("the fan chip still toggles on its own", (await E("APP.joy.on")) === false);
+ ok("no page errors", errs.length === 0);
+ console.log(log.join("\n")); ch.kill(); process.exit(process.exitCode || 0);
+})();

@@ -1,0 +1,33 @@
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dlv",PROF="/tmp/profv_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21088","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21088/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.addScriptToEvaluateOnNewDocument",{source:"localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:'engineer'}));localStorage.setItem('osacad_demo_done','1');"});
+ await send("Page.navigate",{url:URL});await sleep(1100);
+ await E('setLang("en");window.confirm=()=>true;1');
+ const n=await E("designProject(true);APP.doc.ents.length");
+ ok("default project builds ("+n+" entities)",n>1500);
+ const titles=await E("JSON.stringify(SHEETS.map(s=>s.title))");
+ ok("13 sheets (villa 2 floors + structural)",(await E("SHEETS.length"))===13);
+ ok("real room label present",(await E("APP.doc.ents.some(e=>e.t==='TEXT'&&e.s==='Living room')"))===true);
+ ok("licence credit present",(await E("APP.doc.ents.some(e=>e.t==='TEXT'&&/Innerscene/.test(e.s)&&/CC0/.test(e.s))"))===true);
+ ok("non-uniform grid note on basis sheet",(await E("APP.doc.ents.some(e=>e.t==='TEXT'&&/LARGEST bay/.test(e.s))"))===true);
+ ok("real axes 5.8/3.4/4.8 on foundation plan",(await E("(()=>{const sh=SHEETS.find(s=>/COLUMN GRID/.test(s.title));const xs=APP.doc.ents.filter(e=>e.t==='LINE'&&e.layer==='S-GRID'&&Math.abs(e.a[0]-e.b[0])<0.001&&e.a[0]>=sh.box[0]-0.01&&e.a[0]<=sh.box[2]+0.01).map(e=>e.a[0]-sh.box[0]).sort((a,b)=>a-b);const d=[];for(let i=1;i<xs.length;i++)d.push(+(xs[i]-xs[i-1]).toFixed(1));return JSON.stringify(d)})()"))==='[5.8,3.4,4.8]');
+ ok("footprint text 14.00 x 12.00",(await E("APP.doc.ents.some(e=>e.t==='TEXT'&&e.s==='14.00 x 12.00')"))===true);
+ ok("demo note mentions the real plan",/Innerscene|CC0/.test(await E("document.getElementById('msg').textContent")));
+ const b1=await E("JSON.stringify(SHEETS.find(s=>/FLOOR PLAN LEVEL 1/.test(s.title)).box)");
+ await E("zoomBox("+b1+");1");await sleep(400);await shot("osacad_villa_gf.png");
+ const b2=await E("JSON.stringify(SHEETS.find(s=>/COLUMN GRID/.test(s.title)).box)");
+ await E("zoomBox("+b2+");1");await sleep(400);await shot("osacad_villa_found.png");
+ ok("DXF export of villa project reloads without loss",(await E("(()=>{const x=CAD.toDXF(APP.doc);const d=CAD.loadDXF(x);return d.ents.length===APP.doc.ents.length&&!d.loss.length})()"))===true);
+ ok("wizard generic path still works with changed inputs (no villa)",(await E("(()=>{APP.ACT.wizard();(()=>{const e=document.getElementById('w_area');e.value='240';e.dispatchEvent(new Event('change',{bubbles:true}))})();document.getElementById('w_gen').click();return APP.doc.ents.length>500&&!APP.doc.ents.some(e=>e.t==='TEXT'&&e.s==='Living room')})()"))===true);
+ console.log(log.join("\n"));ws.close();ch.kill();
+})();

@@ -1,0 +1,33 @@
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dl17",PROF="/tmp/prof17_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21068","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21068/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');
+ await E("window.__saved=null;window.dl=function(n,x,m){window.__saved={n,x,m};return true};1");
+ await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
+ ok("File ribbon has the report",(await E("!!document.querySelector('#tray .tb[data-id=\"report\"]')"))===true);
+ await E("APP.ACT.report();1");await sleep(150);
+ await E("document.getElementById('rp_save').click();1");ok("empty drawing refuses and saves nothing",(await E("window.__saved===null"))===true&&/empty/.test(await E("document.getElementById('rp_out').textContent")));
+ await E("APP.doc.cmd('LINE 0,0 10,0');APP.doc.cmd('LINE 0,0 0,<b>5');1");
+ await E("APP.doc.ents.push({t:'LINE',a:[0,0],b:[0,5],layer:'A<b>x'});1");
+ await E("(()=>{const p=document.getElementById('rp_project');p.value='Tower <1> & \"co\"';document.getElementById('rp_notes').value='n1\\nn2';return 1})()");
+ await E("document.getElementById('rp_save').click();1");
+ const sa=JSON.parse(await E("JSON.stringify(window.__saved)"));
+ ok("saved as html with a dated name",sa&&/^report-\d{8}\.html$/.test(sa.n)&&sa.m==="text/html");
+ ok("project name and layer are escaped",sa&&sa.x.includes("Tower &lt;1&gt; &amp; &quot;co&quot;")&&sa.x.includes("A&lt;b&gt;x")&&!sa.x.includes("<b>x"));
+ ok("total length is the exact sum 15",sa&&/<tfoot><tr><td>\u03a3<\/td><td>15<\/td>/.test(sa.x));
+ ok("units note present, no invented unit",sa&&/drawing units/.test(sa.x)&&!/ m<\/td>/.test(sa.x));
+ await shot("design_r9n_report_en.png");
+ await E('setLang("ar")');await E("APP.ACT.report();1");await sleep(150);ok("Arabic title",(await E("document.querySelector('#rpp h2').textContent"))==="تقرير الكميات للطباعة");
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

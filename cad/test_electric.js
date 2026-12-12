@@ -1,0 +1,13 @@
+const E = require("./electric.js"); let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); c ? pass++ : fail++; };
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+let r = E.derive({ lengths: [1000, 2500], k: 0.001, drop: 0.5, waste: 10, items: [{ name: "Socket", count: 4 }, { name: " Socket", count: 2 }, { name: "Switch", count: 1 }] });
+ok(r.out && near(r.out.drawn, 3.5) && near(r.out.drops, 1) && near(r.out.net, 4.5) && near(r.out.wasteM, 0.45) && near(r.out.total, 4.95), "hand calc: 3.5 m + 2x0.5 m drops = 4.5 m, +10% = 4.95 m: " + JSON.stringify(r.out && [r.out.drawn, r.out.drops, r.out.total]));
+ok(r.out.runs === 2 && r.out.itemTotal === 7 && r.out.items.find(x => x.name === "Socket").count === 6, "items merged by trimmed name: Socket 6, total 7");
+ok(near(E.derive({ lengths: [2], k: 1, drop: 0, waste: 0, items: [] }).out.total, 2), "zero drop and zero waste allowed");
+for (const [m, s] of [["no lengths", { lengths: [], k: 1, drop: 0, waste: 0, items: [] }], ["zero length", { lengths: [0], k: 1, drop: 0, waste: 0, items: [] }], ["NaN length", { lengths: [NaN], k: 1, drop: 0, waste: 0, items: [] }], ["missing drop", { lengths: [1], k: 1, waste: 0, items: [] }], ["missing waste", { lengths: [1], k: 1, drop: 0, items: [] }], ["negative waste", { lengths: [1], k: 1, drop: 0, waste: -1, items: [] }], ["waste over 100", { lengths: [1], k: 1, drop: 0, waste: 101, items: [] }], ["bad unit", { lengths: [1], k: 0, drop: 0, waste: 0, items: [] }], ["bad count", { lengths: [1], k: 1, drop: 0, waste: 0, items: [{ name: "a", count: 1.5 }] }], ["no name", { lengths: [1], k: 1, drop: 0, waste: 0, items: [{ name: " ", count: 1 }] }], ["null", null]])
+  { const q = E.derive(s); ok(q.out === null && q.errors.length > 0, "refused: " + m); }
+const p = E.parseItems("Socket,12\n\nSwitch;3\nbad\nLamp,0\nX,2.5\n,4"); ok(p.rows.length === 2 && p.errors.length === 4, "parseItems: 2 rows, 4 errors: " + p.errors.join(" | "));
+// random cross-check against an independent sum
+let bad = 0; for (let i = 0; i < 500; i++) { const n = 1 + Math.floor(Math.random() * 20), L = Array.from({ length: n }, () => 1 + Math.random() * 9999), k = [1, 0.01, 0.001][i % 3], d = Math.random() * 3, w = Math.random() * 30; let t = 0; for (const x of L) t += x * k; t += n * d; t *= 1 + w / 100; const q = E.derive({ lengths: L, k, drop: d, waste: w, items: [] }); if (!q.out || Math.abs(q.out.total - t) > 1e-6) bad++; }
+ok(bad === 0, "500 random cases match an independent sum (" + bad + " mismatches)");
+console.log(fail ? "FAILED " + fail : "ALL PASS " + pass); process.exit(fail ? 1 : 0);

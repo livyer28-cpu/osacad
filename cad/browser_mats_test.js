@@ -1,0 +1,36 @@
+const { spawn } = require("child_process"), fs = require("fs");
+const DL="/tmp/dl19",PROF="/tmp/prof19_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21047","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21047/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const E=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ await send("Page.navigate",{url:URL});await sleep(1000);
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');await E("window.dl=function(n,x,m){window.__saved={n,x,m};return true};1");
+ await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
+ ok("File ribbon has Materials",(await E("!!document.querySelector('#tray .tb[data-id=\"mats\"]')"))===true);
+ await E("APP.doc.cmd('LINE 0,0 10,0');APP.doc.cmd('LINE 0,0 0,5');APP.doc.cmd('CIRCLE 3,3 1');1");
+ const ids=JSON.parse(await E("JSON.stringify(APP.doc.ents.map(e=>[e.id,e.t]))"));
+ await E("APP.ACT.mats();1");await sleep(100);
+ await E("document.getElementById('mt_tag').click();1");ok("no name refused",/first/.test(await E("document.getElementById('mt_out').textContent")));
+ await E("document.getElementById('mt_name').value='Steel <A>';document.getElementById('mt_tag').click();1");ok("no selection refused",/Select straight/.test(await E("document.getElementById('mt_out').textContent")));
+ await E("sel.clear();"+ids.map(x=>"sel.add("+x[0]+");").join("")+"document.getElementById('mt_tag').click();1");await sleep(50);
+ ok("2 lines tagged, circle skipped",/Tagged 2 items. Skipped 1/.test(await E("document.getElementById('mt_out').textContent")));
+ ok("summary: 2 items, length 15",/Steel <A>: 2 items, length 15/.test(await E("document.getElementById('mt_list').textContent")));
+ await E("APP.doc.ents[1].b=[0,7];1");
+ const S=JSON.parse(await E("JSON.stringify(matSummary())"));ok("edited line loses its tag (1 item, 1 orphan, length 10)",S.rows[0].n===1&&S.rows[0].len===10&&S.orph===1);
+ await shot("design_r9n_mats_en.png");
+ await E("window.__saved=null;APP.ACT.report();1");await sleep(100);await E("document.getElementById('rp_save').click();1");
+ const sa=await E("window.__saved&&window.__saved.x");ok("report lists material escaped with orphan warning",/Steel &lt;A&gt;/.test(sa||"")&&!/Steel <A>/.test(sa||"")&&/1 tags belong/.test(sa||""));
+ await E("sel.clear();sel.add("+ids[0][0]+");APP.ACT.mats();document.getElementById('mt_name').value='__proto__';document.getElementById('mt_tag').click();1");
+ ok("a material named __proto__ gets its own row",JSON.parse(await E("JSON.stringify(matSummary().rows.map(r=>[r.mat,r.n,r.len]))")).some(r=>r[0]==="__proto__"&&r[1]===1&&r[2]===10));
+ await E("localStorage.setItem(matKey(),'[{bad')");ok("corrupt storage reads as empty",JSON.parse(await E("JSON.stringify(matLoad())")).length===0);
+ await E('setLang("ar")');await E("APP.ACT.mats();1");await sleep(100);ok("Arabic title",(await E("document.querySelector('#mtp h2').textContent"))==="خامات على العناصر");
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();

@@ -1,0 +1,46 @@
+// Window plot, 1:10 default + persistence, DWG/DXF label, share bridge stub (desktop stub only)
+const fs=require("fs"),cp=require("child_process"),http=require("http");
+const URL="file://"+__dirname+"/cad.html",PORT=21092+Math.floor(Math.random()*400);
+const sleep=m=>new Promise(r=>setTimeout(r,m));
+(async()=>{
+const prof="/tmp/ws_prof_"+process.pid;
+const ch=cp.spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port="+PORT,"--user-data-dir="+prof,"about:blank"],{stdio:"ignore"});
+let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:"+PORT+"/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+const E=async x=>{const r=await send("Runtime.evaluate",{expression:x,awaitPromise:true,returnByValue:true});return r.result.result&&r.result.result.value};
+let fail=0,pass=0;const ok=(n,c)=>{console.log((c?"PASS ":"FAIL ")+n);c?pass++:fail++};
+setTimeout(()=>{console.log("FAIL timeout");process.exit(1)},60000);
+await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+const P="localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))";
+await send("Page.navigate",{url:URL});await sleep(800);await E(P);await send("Page.navigate",{url:URL});await sleep(800);await E('setLang("en")');
+await E("window.confirm=()=>true;window.__saved=[];window.__shared=[];window.__NOSIGN=1;window.AndroidBridge={save:(n,t)=>{window.__saved.push([n,t]);return 'saved to /x/'+n},shareLast:n=>{window.__shared.push(n);return 'share sheet requested'}};1");
+await E("APP.doc.cmd('LINE 0,0 100,0');APP.doc.cmd('LINE 0,0 0,100');APP.doc.cmd('CIRCLE 50,50 10');APP.draw();1");
+ok("open label mentions DWG and DXF",await E("t('open')")==="Open DWG / DXF");
+ok("DWG label in ar and fr",await E("setLang('ar');var a=t('open');setLang('fr');var f=t('open');setLang('en');/DWG/.test(a)&&/DWG/.test(f)"));
+ok("dock exists",await E("!!document.getElementById('dock')"));
+await E("openPlot();1");
+ok("scale field starts empty = automatic",await E("document.getElementById('plscale').value===''&&document.getElementById('plscale').placeholder.length>3"));
+ok("window button present",await E("!!document.getElementById('plwinbtn')"));
+await E("document.getElementById('plwinbtn').click();1");
+ok("picking active",await E("Array.isArray(plotPick)"));
+await E("tap(W2S([40,40]));tap(W2S([60,60]));1");
+ok("window set from two taps",await E("plotWin&&Math.abs(plotWin[0]-40)<1&&Math.abs(plotWin[2]-60)<1"));
+ok("dialog reopened with clear button",await E("!!document.getElementById('plwinclr')"));
+await E("document.getElementById('plunit').value='10';1");
+const btns=await E("[...document.querySelectorAll('button')].filter(b=>b.id==='plshare').length");
+ok("share button hidden before save",await E("getComputedStyle(document.getElementById('plshare')).display==='none'"));
+await E("[...document.querySelectorAll('button')].find(b=>b.id!=='plwinbtn'&&b.id!=='plwinclr'&&b.id!=='plshare'&&/plot|print|PDF|Create/i.test(b.textContent)&&b.closest('fieldset')===null&&b.offsetParent).click();1");
+await sleep(300);
+const sv=await E("JSON.stringify(window.__saved)");const s=JSON.parse(sv);
+console.log(JSON.stringify(s.map(x=>x[0])));ok("saved one window PDF with auto name and automatic scale",s.length===1&&/^drawing_plot_1-\d+_A[34]_window_\d{8}-\d{6}\.pdf$/.test(s[0][0]));
+ok("PDF has clip and window note",s.length&&/re W n/.test(s[0][1])&&/Window only/.test(s[0][1]));
+ok("automatic scale: no fixed scale is stored",await E("localStorage.getItem('osacad_plot_scale')")===null);
+ok("share button shown after save",await E("getComputedStyle(document.getElementById('plshare')).display!=='none'"));
+await E("document.getElementById('plshare').click();1");
+ok("share bridge called with saved name",await E("window.__shared.length===1&&window.__shared[0]===window.__saved[0][0]"));
+if(s.length)fs.writeFileSync("/tmp/win_plot.pdf",s[0][1]);
+await E("openPlot();document.getElementById('plwinclr').click();1");
+ok("clear returns to full extent",await E("plotWin===null"));
+await E("window.__NOSIGN=1;window.AndroidBridge=undefined;1");
+console.log("passed "+pass+" failed "+fail);ch.kill();process.exit(fail?1:0)})();

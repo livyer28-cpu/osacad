@@ -1,0 +1,18 @@
+const assert=require("assert"),C=require("./cadcore.js"),R=require("./rebar.js");let n=0;const ok=(c,m)=>{assert(c,m);n++};
+const near=(a,b,t=1e-9)=>Math.abs(a-b)<=t*Math.max(1,Math.abs(b));
+let d=new C.Doc();let b=d.pline([[0,0],[2,2],[2,0],[0,2]],true);
+let q=d.boq()[0];ok(q.invalidAreas===1&&q.area===0&&q.closedPlines===1,"bowtie: area excluded, invalid counted");
+let a=d.areaOf(b);ok(Number.isNaN(a[0])&&a[2]==="SELFINT"&&near(a[1],2*(2*Math.SQRT2)+4),"AREA of bowtie is NaN with SELFINT flag, perimeter still given");
+d=new C.Doc();d.pline([[0,0],[4,0],[4,3],[0,3]],true);q=d.boq()[0];ok(near(q.area,12)&&!q.invalidAreas,"rectangle valid");
+d=new C.Doc();let id=d.pline([[0,0],[4,0],[4,2],[0,2]],true);d.get(id).bul=[-1,0,0,0];ok(near(d.areaOf(id)[0],8-2*Math.PI)&&d.areaOf(id)[2]===undefined,"tangent inward semicircle is valid, not flagged");
+d=new C.Doc();id=d.pline([[0,0],[4,0],[4,4],[0,4]],true);d.get(id).bul=[-2.4,0,0,0];ok(d.areaOf(id)[2]==="SELFINT","huge inward bulge crossing its own boundary is flagged");
+d=new C.Doc();d.hatch([[0,0],[2,2],[2,0],[0,2]]);q=d.boq()[0];ok(q.invalidAreas===1&&!q.hatchArea,"bowtie hatch excluded");
+d=new C.Doc();d.hatch([[0,0],[4,0],[4,3],[0,3]]);q=d.boq()[0];ok(near(q.hatchArea,12)&&q.hatches===1,"hatch valid, counted");
+d=new C.Doc();d.layer("H",1);d.line([0,0],[10,0]);d.layers.H.off=true;ok(d.boq().find(x=>x.layer==="H").hidden===true,"hidden layer flagged in BOQ");
+d=new C.Doc();d.ellipse([0,0],[4,0],0.5);q=d.boq()[0];ok(q.ellipses===1&&near(q.ellipseArea,Math.PI*16*0.5),"ellipse counted once");
+d=new C.Doc();const sq=d.pline([[0,0],[1,0],[1,1],[0,1]],true);d.cmd("BLOCK SQ 0,0 "+sq);d.cmd("INSERT SQ 10,10 2 0");q=d.boq()[0];ok(q.inserts===2&&near(q.area,5)&&q.closedPlines===2,"insert content counted once per insert (1+4), inserts is a count");
+ok(C.selfInt([[0,0],[1,0],[1,1],[0,1]],null)===0,"selfInt square 0");
+let s=R.schedule([{mark:"A",level:"L",dia:12,count:10,cut:3.9049}]);ok(s.warnings.some(w=>/rounded to the nearest mm/.test(w))&&near(s.rows[0].cut,3.905)&&near(s.rows[0].weight,10*3.905*Math.PI/4*144e-6*7850),"rebar: cut rounded to mm, warning, weight uses the rounded value");
+s=R.schedule([{mark:"A",level:"L",dia:12,count:1,cut:0.0004}]);ok(s.errors.length===1,"rebar: cut below 1 mm refused");
+s=R.schedule([{mark:"A",level:"L",dia:12,count:1,cut:3.5}]);ok(!s.warnings.some(w=>/rounded/.test(w)),"rebar: no rounding warning when cut is in whole mm");
+console.log("selfint/boq/rebar-precision ok",n);

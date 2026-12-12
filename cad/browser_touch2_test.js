@@ -1,0 +1,34 @@
+const { spawn } = require("child_process"), fs = require("fs"), assert = require("assert");
+const DL="/tmp/dl21",PROF="/tmp/prof21_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21083","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21083/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const ev=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:DL});
+ await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ const E=async x=>ev(x);const msg=()=>E("document.getElementById('msg').textContent");
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await E('setLang("en")');
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);await E('setLang("en")');
+ const tapAt=async(x,y)=>{await E("APP.tap(["+x+","+y+"]);1");await sleep(60)};
+ await E("APP.view().s=20;APP.view().ox=100;APP.view().oy=600;APP.draw();1");
+ const W=(x,y)=>[100+x*20,600-y*20];
+ await E("document.getElementById('cmd').value='';APP.setTool('RECTANG');1");await tapAt(...W(1,1));await tapAt(...W(9,6));
+ ok("touch RECTANG 8x5 gives 1 closed pline",(await E("APP.doc.ents.length"))===1&&(await E("APP.doc.areaOf(APP.doc.ents[0].id)[0]"))===40);
+ await E("APP.setTool('AREA');1");await tapAt(...W(1,1));ok("touch AREA on edge shows 40 | 26: "+await msg(),/40.*26/.test(await msg()));
+ await E("APP.setTool('DIST');1");await tapAt(...W(1,1));await tapAt(...W(4,5));ok("touch DIST 3-4-5: "+await msg(),/Distance: \u20665\u2069\ndx \u20663\u2069   dy \u20664\u2069/.test(await msg()));
+ await E("document.getElementById('cmd').value='5';APP.setTool('POLYGON');1");await tapAt(...W(14,4));await tapAt(...W(14,6));
+ const pg=await E("JSON.stringify(APP.doc.ents[APP.doc.ents.length-1].pts.length+':'+APP.doc.areaOf(APP.doc.ents[APP.doc.ents.length-1].id)[0].toFixed(4))");ok("touch POLYGON 5 sides R=2: "+pg,pg==='"5:9.5106"');
+ await E("document.getElementById('cmd').value='';APP.setTool('LINE');1");await tapAt(...W(1,9));await tapAt(...W(11,9));await E("APP.setTool('SELECT');1");
+ await E("APP.setTool('BREAK');1");await tapAt(...W(5,9));await tapAt(...W(4,9));await tapAt(...W(7,9));
+ const ln=await E("JSON.stringify(APP.doc.ents.filter(e=>e.t==='LINE').map(e=>[+e.a[0].toFixed(2),+e.b[0].toFixed(2)]))");ok("touch BREAK 3 taps splits line 1-11 into 1-4 and 7-11: "+ln,ln==='[[1,4],[7,11]]');
+ await E("APP.fit();1");await sleep(200);await shot("osacad_touch_cmds2.png");
+ await E('setLang("ar")');await E("APP.setTool('BREAK');1");await shot("osacad_touch_cmds2_ar.png");ok("Arabic hint for BREAK",/قطع/.test(await msg()));
+ await E('setLang("en")');await E("document.getElementById('fab')&&1");
+ console.log(log.join("\n"));ws.close();ch.kill();
+})();

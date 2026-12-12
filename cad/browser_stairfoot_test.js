@@ -1,0 +1,61 @@
+const { spawn } = require("child_process"), fs = require("fs"), assert = require("assert");
+const DL="/tmp/dl_sf",PROF="/tmp/prof_sf_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
+const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const ch=spawn("google-chrome",["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=21078","--user-data-dir="+PROF,"about:blank"],{stdio:"ignore"});
+ let ws;for(let i=0;i<40;i++){try{const t=await(await fetch("http://127.0.0.1:21078/json")).json();ws=new WebSocket(t.find(x=>x.type==="page").webSocketDebuggerUrl);break}catch(e){await sleep(250)}}
+ await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}};
+ const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+ const ev=async e=>{const r=(await send("Runtime.evaluate",{expression:e,returnByValue:true,awaitPromise:true})).result;if(r.exceptionDetails)return "EXC:"+JSON.stringify(r.exceptionDetails.exception&&r.exceptionDetails.exception.description);return r.result.value};
+ await send("Page.enable");await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:DL});
+ await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
+ const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ const E=async x=>ev(x);
+ const nav=async()=>{await send("Page.navigate",{url:URL});await sleep(900)};
+ const setv=async(id,v)=>E(`(()=>{const i=document.getElementById(${JSON.stringify(id)});i.value=${JSON.stringify(v)};i.dispatchEvent(new Event("input"));return 1})()`);
+ const click=async(sel,txt)=>E(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>${JSON.stringify(txt)}===""||x.textContent.includes(${JSON.stringify(txt)}));if(!b)return 0;b.click();return 1})()`);
+ const out=()=>E("document.getElementById('tout')?document.getElementById('tout').textContent:''");
+ await nav();await E("localStorage.clear()");await nav();await E('setLang("en")');await sleep(700);
+ ok("first run shows the role choice",(await E("!!document.getElementById('role_carpenter')"))===true);
+ ok("role choice has 7 roles and Not now",(await E("document.querySelectorAll('#wiz button').length"))===8);
+ await shot("trade_role_choice.png");
+ await E("document.getElementById('role_later').click()");await sleep(200);
+ await nav();await E("localStorage.clear()");await nav();
+ await nav();await E("localStorage.clear()");await nav();
+
+ const btn=async re=>E(`(()=>{const b=[...document.querySelectorAll('#wiz button')].find(x=>new RegExp(${JSON.stringify(re)},"i").test(x.textContent));if(!b)return 0;b.click();return 1})()`);
+ for(const L of ["en","ar","fr"]){
+  await E('setLang("'+L+'")');await sleep(500);await E("uiAct('profile');1");await E("document.getElementById('role_carpenter').click()");await sleep(200);
+  ok(L+": footing opens",(await btn("Footing quantities|كميات القواعد|Quantités semelles"))===1);await sleep(100);
+  const F={mark:"F1",count:"2",L:"1500",B:"1200",D:"400",blindT:"50",blindP:"100"};for(const k in F)await setv("f_footing_"+k,F[k]);
+  await btn("Calculate|احسب|Calcul");let o=await out();
+  ok(L+": footing 1.44 m3, 4.32 m2, blinding 0.238",/1\.44/.test(o)&&/4\.32/.test(o)&&/0\.238/.test(o));
+  ok(L+": footing not-computed note translated",L==="en"?/not computed/i.test(o):L==="ar"?/مش محسوبة/.test(o):/non calcul/i.test(o));
+  await setv("f_footing_exW","300");await setv("f_footing_exD","1500");await btn("Calculate|احسب|Calcul");o=await out();
+  ok(L+": footing excavation 11.34 m3 shown with its method, translated label",/11\.34/.test(o)&&(L==="en"?/Excavation volume/.test(o):L==="ar"?/حجم الحفر/.test(o):/Volume de fouille/.test(o)));
+  await setv("f_footing_exW","");await btn("Calculate|احسب|Calcul");o=await out();ok(L+": depth without working space: excavation blocked, concrete kept",/1\.44/.test(o)&&!/11\.34/.test(o));
+  await setv("f_footing_exW","");await setv("f_footing_exD","");
+  if(L==="ar")await shot("footing_ar.png");
+  await btn("^Back$|رجوع|Retour");await sleep(100);
+  ok(L+": stair opens",(await btn("Stair quantities|كميات السلم|Quantités escalier"))===1);await sleep(100);
+  const S={mark:"ST1",count:"1",b:"1000",n:"10",r:"150",g:"250",m:"9",t:"150"};for(const k in S)await setv("f_stair_"+k,S[k]);
+  await btn("Calculate|احسب|Calcul");o=await out();
+  ok(L+": stair concrete 0.562 and slope 2.624",/0\.562/.test(o)&&/2\.624/.test(o));
+  ok(L+": stair form area 5.25 (hand: 2.624+2x0.562+1.5)",/5\.25/.test(o));
+  if(L==="en")await shot("stair_en.png");
+  ok(L+": stair total rise 1.5 and total run 2.25 shown",/1\.5\b/.test(o)&&/2\.25/.test(o));
+  await setv("f_stair_m","10");await btn("Calculate|احسب|Calcul");o=await out();ok(L+": goings 10 with 10 risers: check line shown, concrete still computed",(L==="en"?/Check: 10 risers/.test(o):L==="ar"?/تنبيه: 10 قائم/.test(o):/Vérifier : 10 contremarches/.test(o))&&/0\.625/.test(o));
+  await setv("f_stair_m","9");await btn("Calculate|احسب|Calcul");o=await out();ok(L+": goings 9: no check line",!/Check: 10 risers|تنبيه: 10 قائم|Vérifier : 10/.test(o));
+  await setv("f_stair_m","");await btn("Calculate|احسب|Calcul");o=await out();ok(L+": missing goings blocks, no concrete",/BLOCKED|متوقف|BLOQU/i.test(o)&&!/0\.562/.test(o));
+  await E("__lz('trades');__lz('tradesui');1");await E(`(()=>{const S=TRADESUI.ST;S.items=[{tool:"footing",inputs:{mark:"F1",count:"2",L:"1500",B:"1200",D:"400",exW:"300",exD:"1500",blindT:"50",blindP:"400"}},{tool:"stair",inputs:{mark:"S1",count:"1",b:"1000",n:"10",r:"150",g:"250",m:"10",t:"150"}}];TRADESUI.SCREENS.summary();return 1})()`);await sleep(200);
+  o=await E("document.getElementById('wiz').textContent");
+  const FT={en:/F1 \(footing\)/,ar:/F1 \(قاعدة\)/,fr:/F1 \(semelle\)/}[L],ST_={en:/S1 \(stair\)/,ar:/S1 \(سلم\)/,fr:/S1 \(escalier\)/}[L];
+  ok(L+": summary labels footing and stair items by their own type (not slab)",FT.test(o)&&ST_.test(o)&&!/\((slab|بلاطة|dalle)\)/i.test(o));
+  ok(L+": summary total excavation 11.34",(L==="en"?/Total excavation: 11\.34/:L==="ar"?/إجمالي الحفر: 11\.34/:/Fouille totale : ?11\.34/).test(o)||/11\.34 m3/.test(o));
+  ok(L+": summary warnings are translated sentences, no raw tokens",!/goings-mismatch|blinding-over-space/.test(o)&&(L==="en"?/Check: 10 risers/.test(o)&&/Blinding projection 400/.test(o):L==="ar"?/تنبيه: 10 قائم/.test(o)&&/بروز الخرسانة العادية 400/.test(o):/Vérifier : 10 contremarches/.test(o)&&/Le débord du béton de propreté 400/.test(o)));
+  await E("TRADESUI.ST.items=[];1");
+  await E("localStorage.removeItem('osacad_profile');1");await nav();
+ }
+ console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
+})();
