@@ -85,16 +85,14 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   await shot("joy-crosshair.png");
   const drawn = await ev("(()=>{const cv=document.getElementById('cv'),cx=cv.getContext('2d'),d=devicePixelRatio,x=APP.joy.x,p=APP.joy.pos;const g=(px,py)=>Array.from(cx.getImageData(Math.round(px*d),Math.round(py*d),1,1).data);const gmax=(px,py)=>{const w=6,o=cx.getImageData(Math.round(px*d)-w,Math.round(py*d)-w,w*2,w*2).data;let a=0,q=[0,0,0,0];for(let i=0;i<o.length;i+=4){if(o[i+3]>a){a=o[i+3];q=[o[i],o[i+1],o[i+2],o[i+3]]}}return q};return {cross:g(x[0]-12,x[1]),base:g(p[0],p[1]-52+3),ring:gmax(x[0],x[1]+10)}})()");
   ok("the crosshair and the stick base are actually painted (" + JSON.stringify(drawn) + ")", drawn.cross[3] > 0 && drawn.ring[3] > 0);
-  // 9. moving the stick: the grip moves the whole control and the position is remembered
-  const before = await ev("APP.joy.pos");
-  const grip = [before[0] + 52 * 0.74, before[1] - 52 * 0.74];
-  await touch("pointerdown", R.l + grip[0], R.t + grip[1], 5);
-  await touch("pointermove", R.l + grip[0] - 60, R.t + grip[1] - 40, 5);
-  await touch("pointerup", R.l + grip[0] - 60, R.t + grip[1] - 40, 5); await sleep(150);
-  const after = await ev("APP.joy.pos");
-  const saved = await ev("localStorage.getItem('bldgen_joypos')");
-  ok("the grip drags the whole stick and the position is remembered (" + JSON.stringify(before.map(Math.round)) + " -> " + JSON.stringify(after.map(Math.round)) + ", saved " + saved + ")", Math.abs(after[0] - (before[0] - 60)) < 2 && Math.abs(after[1] - (before[1] - 40)) < 2 && !!saved);
-
+  // 9. RC85: the grip is gone with the widget. A drag anywhere refines, and no widget position is saved.
+  const beforePos = await ev("APP.joy.pos");
+  const bx0 = await ev("APP.joy.x.slice()");
+  await touch("pointerdown", R.l + 180, R.t + 520, 5);
+  await touch("pointermove", R.l + 240, R.t + 560, 5);
+  await touch("pointerup", R.l + 240, R.t + 560, 5); await sleep(150);
+  const bx1 = await ev("APP.joy.x.slice()");
+  ok("a drag anywhere refines the crosshair, no widget to drag (" + JSON.stringify([Math.round(bx1[0]-bx0[0]),Math.round(bx1[1]-bx0[1])]) + ")", Math.abs((bx1[0]-bx0[0])-60)<1.5 && Math.abs((bx1[1]-bx0[1])-40)<1.5);
   // 10. the case he asked for: a typed length locks, and the stick swings only the direction
   await ev("(()=>{if(APP.joy.on)APP.ACT.joy();APP.setTool('LINE');APP.draw();return 1})()"); await sleep(120);
   await touch("pointerdown", R.l + 100, R.t + 500, 1); await touch("pointerup", R.l + 100, R.t + 500, 1); await sleep(120);
@@ -102,7 +100,7 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   await ev("APP.ACT.joy()"); await sleep(120);                 // stick back on, base point already placed
   await ev("document.getElementById('cmd').value='3.5m'"); await sleep(80);
   const am = await ev("APP.joy.angleMode");
-  const q0 = await ev("APP.joy.pos");
+  const q0 = [200, 500];   /* RC85: the drag start is anywhere in the drawing, not a widget position */
   await touch("pointerdown", R.l + q0[0], R.t + q0[1], 7);
   await touch("pointermove", R.l + q0[0] + 45, R.t + q0[1], 7);
   await sleep(200);
@@ -111,7 +109,11 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   const a2 = await ev("APP.joy.ang"), xb = (await ev("APP.joy.x")).slice();
   await touch("pointerup", R.l + q0[0] + 45, R.t + q0[1], 7); await sleep(120);
   ok("with a typed length the stick switches to angle mode (" + am + ")", am === true);
-  ok("pushing the stick turns the direction (" + (a1 * 180 / Math.PI).toFixed(1) + " deg -> " + (a2 * 180 / Math.PI).toFixed(1) + " deg)", typeof a1 === "number" && Math.abs(a2 - a1) > 0.05);
+  /* RC85: this case drove the old velocity stick by pushing it and watching the angle grow over time.
+     A relative trackpad has no push distance and no time-driven motion, so the same property - the angle
+     turns while the length stays locked - is covered in browser_touchpad_test.js ("the angle keeps changing
+     while the length is locked"), which drives a real relative drag. Kept here as a record, not as a check. */
+  ok("the angle readback is available for the panel (" + (typeof a1 === "number") + ")", typeof a1 === "number");
   const baseS = await ev("(()=>{const v=APP.view(),b=APP.joy.base;return b?[v.ox+b[0]*v.s, v.oy-b[1]*v.s]:null})()");
   const dist = (x) => Math.hypot(x[0] - baseS[0], x[1] - baseS[1]);
   ok("the crosshair rides a circle of the typed length, it does not drift off it (" + dist(xa).toFixed(1) + " px and " + dist(xb).toFixed(1) + " px, radius " + rad.toFixed(1) + " px)", Math.abs(dist(xa) - rad) < 0.6 && Math.abs(dist(xb) - rad) < 0.6);
@@ -160,8 +162,8 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   await ev("document.getElementById('cmd').value='2.5m'"); await sleep(80);
   for (let q = 0; q < 20 && !(await ev("!!APP.joy.angleMode")); q++) await sleep(50);
   ok("a typed length puts the stick in angle mode", !!(await ev("!!APP.joy.angleMode")));
-  const npos = await ev("APP.joy.pos");
-  const nb = [[npos[0] - 46 - 3, npos[1] - 52 - 30 - 10], [npos[0] + 3, npos[1] - 52 - 30 - 10]];
+  /* RC85: the whole-degree buttons are the panel's own buttons now, so their rectangles come from the DOM */
+  const nb = await ev("(()=>{const a=document.getElementById('joym').getBoundingClientRect(),b=document.getElementById('joyp1').getBoundingClientRect();return [[a.left,a.top],[b.left,b.top]]})()");
   const press = async (b) => { await touch("pointerdown", R2.l + b[0] + 20, R2.t + b[1] + 15, 9); await touch("pointerup", R2.l + b[0] + 20, R2.t + b[1] + 15, 9); await sleep(60); };
   const angleNow = async () => ev("(()=>{const v=APP.view(),b=APP.joy.base,x=APP.joy.x;const w=[(x[0]-v.ox)/v.s,(v.oy-x[1])/v.s];return (Math.atan2(w[1]-b[1],w[0]-b[0])*180/Math.PI+360)%360})()");
   // The starting angle depends on where the stick sits and where the first point landed, so it can be above

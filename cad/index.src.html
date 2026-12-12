@@ -399,7 +399,7 @@ function joyUp() {
   const q0 = g.start.slice(), wasMoved = joyMoved;
   joyEnd(); joyMoved = false;
   if (!wasMoved) {                             /* a short touch: the point goes exactly where the finger was */
-    joyPend = null;
+    if (joyPend) { say(t("joyNeedConfirm")); draw(); return true; }   /* the numbers wait: only the panel's confirm places the refined point */
     _joyConfirm = true; try { tap(q0); } finally { _joyConfirm = false; }
     draw(); return true;
   }

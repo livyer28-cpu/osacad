@@ -22,11 +22,11 @@ const PROF = "/tmp/prof_joylive_" + process.pid + Date.now(), URL = "file://" + 
  ok("the speed still rises evenly to 900 at the rim (" + JSON.stringify(curve) + ")", curve[3] < curve[4] && curve[4] < curve[5] && curve[5] < curve[6] && curve[6] < curve[7] && curve[7] === 900);
  const x0 = await E("APP.joy.x");
  await E("__f=[];__fon=true;__pt('pointerdown'," + pos[0] + "," + pos[1] + ",3);__pt('pointermove'," + (pos[0] + 14) + "," + pos[1] + ",3);1");
- await sleep(600);
+ await sleep(120);   /* RC85: a trackpad moves on the move itself, so there is nothing to wait for */
  const x1 = await E("APP.joy.x");
  await E("__pt('pointerup'," + (pos[0] + 14) + "," + pos[1] + ",3);1"); await sleep(150);
  const travel = (x0 && x1) ? Math.round(Math.hypot(x1[0] - x0[0], x1[1] - x0[1])) : -1;
- ok("a 14 px push moves the crosshair at least 60 px in 600 ms (" + travel + " px, was 15)", travel >= 60);
+ ok("a 14 px drag moves the crosshair 14 px, 1:1 (" + travel + " px)", travel >= 13 && travel <= 15);
  await E("APP.setTool('LINE');1"); await sleep(120);
  await E("__pt('pointerdown',150,300,1);__pt('pointerup',150,300,1);1"); await sleep(200);
  await E("(function(){var i=document.getElementById('cmd');i.value='5000';i.dispatchEvent(new Event('input',{bubbles:true}));return 1})()"); await sleep(200);
@@ -37,16 +37,16 @@ const PROF = "/tmp/prof_joylive_" + process.pid + Date.now(), URL = "file://" + 
  for (let i = 1; i <= 12; i++) {
   await E("__pt('pointermove'," + (pos[0] + i * 3) + "," + pos[1] + ",2);1");
   await sleep(70);
-  const txt = await E("(function(){var e=document.getElementById('joyang');return e?e.textContent:null})()");
+  const txt = await E("(function(){var e=document.getElementById('joyangv');return e?e.textContent:null})()");
   if (txt) seen.push(txt);
  }
  const liveAng = await E("APP.joy.ang");
  const frames = await E("(function(){__fon=false;var r=__f.slice();if(!r.length)return {n:0};var s=r.slice().sort(function(a,b){return a-b});return {n:r.length,worst:s[s.length-1],over50:r.filter(function(x){return x>50}).length}})()");
  ok("the angle is shown while the stick swings (" + JSON.stringify(seen.slice(0, 6)) + ")", seen.length > 0);
  ok("the reading changes as it swings (" + new Set(seen).size + " different values)", new Set(seen).size >= 2);
- const shown = seen.length ? parseInt(String(seen[seen.length - 1]), 10) : null;
- const actual = liveAng == null ? null : Math.round(liveAng * 180 / Math.PI);
- ok("the reading matches the stick's own angle (" + shown + " vs " + actual + ")", shown !== null && actual !== null && Math.abs(((shown - actual) % 360 + 360) % 360) <= 2);
+ const shown = seen.length ? parseFloat(String(seen[seen.length - 1])) : null;
+ const actual = liveAng == null ? null : ((liveAng * 180 / Math.PI) % 360 + 360) % 360;
+ ok("the panel's angle matches the stick's own angle (" + shown + " vs " + (actual == null ? null : actual.toFixed(1)) + ")", shown !== null && actual !== null && (function(){const d=Math.abs(((shown-actual)%360+360)%360);return d<=0.6||d>=359.4})());
  ok("no frame over 50 ms while the angle is live (" + JSON.stringify(frames) + ")", frames.over50 === 0);
  await E("__pt('pointerup'," + (pos[0] + 36) + "," + pos[1] + ",2);1"); await sleep(300);
  ok("the live reading goes away on release", (await E("!!document.getElementById('joyang')")) === false);

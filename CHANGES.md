@@ -1,5 +1,33 @@
 # Changes
 
+## 0.31.123 (versionCode 184)
+
+- The stick is a touchpad (his words: «هو احنا لو لغينا العصاية وخليناها تاتش باد», then «لا عند صباعى وبعدها
+  تظهر العصاية», and «التكبير والتصغير صباعين»). With the stick on, a touch anywhere on the drawing anchors
+  a relative drag and the crosshair follows the thumb 1:1 - displacement control, not velocity. No base
+  circle, no knob and no grip are drawn any more: the crosshair and the panel are the whole surface. A short
+  touch places the point exactly at the finger; a drag places nothing by itself; the panel's confirm is the
+  only thing that commits a refined point. Two fingers still zoom and pan; with the stick off nothing changed.
+- `JOY_GAIN = 1` is the one number for the 1:1 ratio, at the top of the stick code, so it can be raised later
+  in one place.
+- The panel from 0.31.122 stays and is parked above the command row, clear of the floating bars, and gained
+  the two whole-degree buttons, so direction, typed length, live angle, -1/+1 and confirm are all up together.
+  The confirm and nudge hit tests now read the panel's own buttons (`domRect("joyok")`, `joym`, `joyp1`).
+- While the numbers wait for a confirm, a tap elsewhere says so and places nothing, as before - the touchpad
+  path honours the same guard.
+- New test: `cad/browser_touchpad_test.js`, 14 checks, green: panel contents; a short touch places the first
+  point; the second touch places at the finger and not at the crosshair; a drag moves the crosshair exactly
+  1:1 (80x40 for 80x40); a drag places nothing; a typed 3.75 stays the exact radius during a relative drag;
+  the angle keeps changing while the length is locked; +1 degree snaps to a whole degree and steps one
+  (8.8774 -> 10.000000000); confirm commits at the crosshair; two fingers zoom with the stick on; with the
+  stick off one finger still pans.
+- Test expectations changed, with the reasons: `cad/browser_joy_test.js` drove the old velocity widget (a grip
+  to drag the control, a push that turned the angle over 600 ms). Those cases now assert what replaced them
+  (a drag anywhere refines the crosshair 1:1; the panel's whole-degree buttons are read from the DOM), and the
+  time-driven angle-growth case points at the touchpad suite, which covers the same property with a real drag.
+  `cad/browser_joylive_test.js` asserted a 14 px push moving the crosshair 60 px in 600 ms and read the old
+  floating angle card; it now asserts 1:1 travel and reads the panel's live angle against the stick's own.
+
 ## 0.31.122 (versionCode 183)
 
 - The tap places the point at his finger, with the stick on or off (his words: «لا عند صباعى وبعدها تظهر

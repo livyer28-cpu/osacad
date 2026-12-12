@@ -4322,10 +4322,12 @@ if (![0, 15, 30, 45, 90].includes(angInc)) angInc = 0;
    the dead zone, rising with the square of the push to 900 px/s at the rim. The grip square at the
    top right of the base moves the whole stick; its position is stored per device. */
 let joyOn = (localStorage.getItem("bldgen_joy") === "1");
+let joyMoved = false;   /* RC85: did this touch become a drag, or was it a short tap */
 let joyPos = null, joyX = null, joyKnob = [0, 0], joyDrag = null, joyRaf = 0, joyLast = 0, joyMoving = false, joyA = null, joyPend = null, _joyConfirm = false, joyFlash = null;
 /* RC75 (Telegram 94771257): confirm before drawing, or execute the moment the stick is released.
    Default is confirm; the choice is stored per device and applies to every command that uses the stick. */
 let joyConfirmMode = (localStorage.getItem("bldgen_joyconfirm") !== "0");
+const JOY_GAIN = 1;   /* RC85: one pixel of thumb is one pixel of crosshair. The only number to raise if he says it feels slow on a big drawing */
 const JOY_R = 52, JOY_DZ = 2, JOY_VMIN = 0, JOY_VMAX = 900;   /* RC83: a 2 px dead zone he cannot feel, and a smooth power curve from a creep to the ceiling, so there is no step where the speed jumps */
 /* RC75 (Telegram 94761813): the stick lives at the bottom of the drawing, in thumb reach, and it is
    kept clear of the command row (the length box and the run button) and of the last two rows at the
@@ -4376,21 +4378,25 @@ function joyPanelDom() {
   el.style.cssText = "position:fixed;z-index:100003;display:none;align-items:center;gap:6px;padding:4px 6px;border-radius:11px;background:rgba(10,22,38,.95);border:1px solid var(--ac2);color:var(--tx);font:700 14px system-ui;direction:ltr;box-shadow:0 4px 14px #0009";
   el.innerHTML = '<span id="joydir" style="font-size:18px;line-height:1;color:#39d3ff;display:inline-block">\u2191</span>' +
     '<input id="joylen" inputmode="decimal" placeholder="L" style="width:66px;height:32px;border-radius:8px;border:1px solid #2f6aa3;background:#0a1626;color:#9fd0ff;font:700 15px monospace;text-align:center;padding:0 4px">' +
+    '<button id="joym" style="height:32px;width:38px;border-radius:8px;border:1px solid #2f6aa3;background:#0a1626;color:#9fd0ff;font:700 13px system-ui">-1\u00b0</button>' +
     '<span id="joyangv" style="min-width:56px;text-align:center;color:#ffd24a">0.0\u00b0</span>' +
+    '<button id="joyp1" style="height:32px;width:38px;border-radius:8px;border:1px solid #2f6aa3;background:#0a1626;color:#9fd0ff;font:700 13px system-ui">+1\u00b0</button>' +
     '<button id="joyok" style="height:32px;padding:0 10px;border-radius:8px;border:0;background:#2f6f5e;color:#fff;font:700 13px system-ui">\u062a\u0623\u0643\u064a\u062f</button>';
   document.body.appendChild(el);
   const inp = el.querySelector("#joylen");
   inp.addEventListener("input", () => { const v = parseFloat(String(inp.value).replace(",", ".")); joyLen = (isFinite(v) && v > 0) ? v : null; draw(); });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } });
+  el.querySelector("#joym").onclick = () => { joyNudge(-1); draw(); };
+  el.querySelector("#joyp1").onclick = () => { joyNudge(1); draw(); };
   el.querySelector("#joyok").onclick = () => { const X = joyEnsureX().slice(); joyPend = null; _joyConfirm = true; try { tap(X); } finally { _joyConfirm = false; } draw(); };
   return el;
 }
 function joyPanelSync() {
   const el = joyPanelDom();
   if (!joyOn) { if (el.style.display !== "none") el.style.display = "none"; return; }
-  const r = cv.getBoundingClientRect(), p = joyLoadPos(), b = joyPanelRect();
-  const w = 232, x = Math.max(6, Math.min(r.width - w - 6, p[0] - w / 2));
-  const y = Math.max(6, b[1] - 44);
+  const r = cv.getBoundingClientRect(), vb = visBand();
+  const w = Math.max(232, el.offsetWidth || 232), x = Math.max(6, Math.min(r.width - w - 6, (r.width - w) / 2));
+  const y = Math.max(6, vb[1] - (el.offsetHeight || 42) - 8);
   el.style.display = "flex"; el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px";
   const am = joyAngleMode();
   const deg = joyA != null ? ((joyA * 180 / Math.PI) % 360 + 360) % 360 : 0;
@@ -4399,14 +4405,15 @@ function joyPanelSync() {
   const inp = el.querySelector("#joylen"); if (inp && document.activeElement !== inp) inp.value = (joyLen ? String(joyLen) : (am ? am.L.toFixed(3) : ""));
 }
 function joyPanelRect() { const p = joyLoadPos(), w = 196, h = 46, y = p[1] - JOY_R - 30 - 10 - h - 8, r = cv.getBoundingClientRect(); return [Math.max(6, Math.min(r.width - w - 6, p[0] - w / 2)), Math.max(6, y), w, h]; }
-function joyConfirmRect() { const b = joyPanelRect(); return [b[0] + b[2] - 54, b[1], 54, b[3]]; }
+function domRect(id) { const el = document.getElementById(id); if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 ? [r.left, r.top, r.width, r.height] : null; }
+function joyConfirmRect() { const r = domRect("joyok"); if (r) return r; const b = joyPanelRect(); return [b[0] + b[2] - 54, b[1], 54, b[3]]; }
 function joySetPend() {
   const am = joyAngleMode();
   if (!am) { joyPend = null; return; }
   if (joyA == null) { const bs = W2S(am.base), X = joyEnsureX(); joyA = Math.atan2(-(X[1] - bs[1]), X[0] - bs[0]); }
   joyPend = { L: am.L, a: joyA };
 }
-function joyNudgeRects() { const p = joyLoadPos(), w = 46, h = 30, y = p[1] - JOY_R - h - 10; return [[p[0] - w - 3, y, w, h], [p[0] + 3, y, w, h]]; }
+function joyNudgeRects() { const a = domRect("joym"), b = domRect("joyp1"); if (a && b) return [a, b]; const p = joyLoadPos(), w = 46, h = 30, y = p[1] - JOY_R - h - 10; return [[p[0] - w - 3, y, w, h], [p[0] + 3, y, w, h]]; }
 function joyNudgeHit(q) { if (!joyAngleMode()) return 0; const R = joyNudgeRects(); for (let i = 0; i < 2; i++) { const b = R[i]; if (q[0] >= b[0] && q[0] <= b[0] + b[2] && q[1] >= b[1] && q[1] <= b[1] + b[3]) return i ? 1 : -1; } return 0; }
 function joyNudge(d) {
   const am = joyAngleMode(); if (!am) return;
@@ -4462,7 +4469,7 @@ function joyStep(ts) {
     joyMoving = true; draw(); }
   joyRaf = requestAnimationFrame(joyStep);
 }
-function joyEnd() { joyDrag = null; joyKnob = [0, 0]; joyMoving = false; joyStep._dg = null; joyAngHide(); if (joyRaf) { cancelAnimationFrame(joyRaf); joyRaf = 0; } }
+function joyEnd() { joyDrag = null; joyKnob = [0, 0]; joyMoving = false; joyStep._dg = null; joyAngHide(); if (joyRaf) { cancelAnimationFrame(joyRaf); joyRaf = 0; } }   /* RC85: the knob is gone; the crosshair is the pointer */
 function joyDown(e, q0) {
   if (!joyOn || e.pointerType === "mouse" || P.size !== 1) return false;
   joyLoadPos();
@@ -4475,29 +4482,43 @@ function joyDown(e, q0) {
     } }
   const nd = joyNudgeHit(q0);
   if (nd) { g = { start: q0.slice(), moved: true, n: 1, d0: null, v0: null, box: false, grab: false, nudge: true }; joyNudge(nd); return true; }
-  if (joyGripHit(q0)) { g = { start: q0.slice(), moved: true, n: 1, d0: null, v0: null, box: false, grab: false, grip: true }; joyDrag = { grip: true, off: [q0[0] - joyPos[0], q0[1] - joyPos[1]] }; draw(); return true; }
-  if (!joyHit(q0)) return false;
+  /* RC85 (his words: «هو احنا لو لغينا العصاية وخليناها تاتش باد»): there is no base circle to hunt for.
+     A touch anywhere on the drawing anchors the drag, and the crosshair follows the thumb relatively,
+     the way a trackpad moves a pointer. */
   g = { start: q0.slice(), moved: true, n: 1, d0: null, v0: null, box: false, grab: false, joy: true };
-  joyDrag = { grip: false };
-  let kx = q0[0] - joyPos[0], ky = q0[1] - joyPos[1]; const d = Math.hypot(kx, ky);
-  if (d > JOY_R) { kx = kx * JOY_R / d; ky = ky * JOY_R / d; }
-  joyKnob = [kx, ky];
-  const X0 = joyOnCircle(joyEnsureX().slice()); g.prec = X0.slice(); cursor = pick(X0);
-  joyLast = performance.now(); if (!joyRaf) joyRaf = requestAnimationFrame(joyStep);
+  joyDrag = { last: q0.slice() }; joyMoved = false;
+  const X0 = joyEnsureX().slice(); g.prec = X0.slice(); cursor = pick(X0);
   draw(); return true;
 }
 function joyMove(e, qm) {
-  if (!joyDrag || !g) return false;
-  if (joyDrag.grip) { joyPos = [qm[0] - joyDrag.off[0], qm[1] - joyDrag.off[1]]; joyClampPos(); draw(); return true; }
-  if (!g.joy) return false;
-  let kx = qm[0] - joyPos[0], ky = qm[1] - joyPos[1]; const d = Math.hypot(kx, ky);
-  if (d > JOY_R) { kx = kx * JOY_R / d; ky = ky * JOY_R / d; }
-  joyKnob = [kx, ky]; joyLast = performance.now(); if (!joyRaf) joyRaf = requestAnimationFrame(joyStep); draw(); return true;
+  if (!joyDrag || !g || !g.joy) return false;
+  const dx = (qm[0] - joyDrag.last[0]) * JOY_GAIN, dy = (qm[1] - joyDrag.last[1]) * JOY_GAIN;
+  joyDrag.last = [qm[0], qm[1]];
+  if (Math.abs(qm[0] - g.start[0]) > 5 || Math.abs(qm[1] - g.start[1]) > 5) joyMoved = true;
+  const r = cv.getBoundingClientRect(), vb = visBand();
+  const X = joyEnsureX().slice();
+  X[0] = Math.max(2, Math.min(r.width - 2, X[0] + dx));
+  X[1] = Math.max(vb[0], Math.min(vb[1], X[1] + dy));
+  const am = joyAngleMode();
+  if (am) {                                   /* a typed length keeps the crosshair on its circle: only the angle turns */
+    const bs = W2S(am.base), R = joyRad(am.L);
+    joyA = Math.atan2(-(X[1] - bs[1]), X[0] - bs[0]);
+    X[0] = bs[0] + R * Math.cos(joyA); X[1] = bs[1] - R * Math.sin(joyA);
+  } else if (pts.length) {
+    const bs = W2S(pts[pts.length - 1]);
+    joyA = Math.atan2(-(X[1] - bs[1]), X[0] - bs[0]);
+  }
+  joyX = X; joyLast = performance.now(); draw(); return true;
 }
 function joyUp() {
-  if (!g || !(g.joy || g.grip)) return false;
-  if (g.grip) joySavePos();
-  joyEnd();
+  if (!g || !g.joy) return false;
+  const q0 = g.start.slice(), wasMoved = joyMoved;
+  joyEnd(); joyMoved = false;
+  if (!wasMoved) {                             /* a short touch: the point goes exactly where the finger was */
+    if (joyPend) { say(t("joyNeedConfirm")); draw(); return true; }   /* the numbers wait: only the panel's confirm places the refined point */
+    _joyConfirm = true; try { tap(q0); } finally { _joyConfirm = false; }
+    draw(); return true;
+  }
   if (g.joy) {
     if (joyConfirmMode) joySetPend();          /* released: show the numbers, wait for the confirm */
     else if (joyAngleMode()) {                 /* immediate: draw now, but keep the numbers up for a moment */
@@ -4530,12 +4551,7 @@ function drawJoy() {
   cx.beginPath(); cx.moveTo(X[0] - 17, X[1]); cx.lineTo(X[0] - 5, X[1]); cx.moveTo(X[0] + 5, X[1]); cx.lineTo(X[0] + 17, X[1]); cx.moveTo(X[0], X[1] - 17); cx.lineTo(X[0], X[1] - 5); cx.moveTo(X[0], X[1] + 5); cx.lineTo(X[0], X[1] + 17); cx.stroke();
   cx.beginPath(); cx.arc(X[0], X[1], 10, 0, 7); cx.stroke();
   cx.fillStyle = "#39d3ff"; cx.beginPath(); cx.arc(X[0], X[1], 2, 0, 7); cx.fill();
-  cx.beginPath(); cx.arc(p[0], p[1], JOY_R, 0, 7); cx.fillStyle = "#0a1626cc"; cx.fill(); cx.strokeStyle = "#2f6aa3"; cx.lineWidth = 2; cx.stroke();
-  cx.beginPath(); cx.arc(p[0], p[1], JOY_DZ + 2, 0, 7); cx.strokeStyle = "#2f6aa366"; cx.lineWidth = 1; cx.stroke();
-  const kx = p[0] + joyKnob[0], ky = p[1] + joyKnob[1];
-  cx.beginPath(); cx.arc(kx, ky, 21, 0, 7); cx.fillStyle = joyMoving ? "#2f9bffe6" : "#2f6aa3d0"; cx.fill(); cx.strokeStyle = "#cfeaff"; cx.lineWidth = 2; cx.stroke();
-  cx.fillStyle = "#2f6aa3d0"; cx.strokeStyle = "#cfeaff"; cx.lineWidth = 1.4; cx.beginPath(); cx.rect(gq[0] - 11, gq[1] - 11, 22, 22); cx.fill(); cx.stroke();
-  cx.strokeStyle = "#eaf6ff"; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(gq[0] - 5, gq[1]); cx.lineTo(gq[0] + 5, gq[1]); cx.moveTo(gq[0], gq[1] - 5); cx.lineTo(gq[0], gq[1] + 5); cx.stroke();
+  /* RC85: no base circle, no knob and no grip - the crosshair above and the panel are the whole surface. */
   if (!joyPend && joyFlash) { if (performance.now() > joyFlash.until) joyFlash = null; else { joyPend = { L: joyFlash.L, a: joyFlash.a }; drawJoyFlash(); joyPend = null; } }
   if (joyPend) { const b = joyPanelRect(), cb = joyConfirmRect();
     cx.globalAlpha = 0.96;
