@@ -14,7 +14,7 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   const ev = async e => { const r = (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) return "EXC:" + JSON.stringify(r.exceptionDetails.exception && r.exceptionDetails.exception.description); return r.result.value };
   await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 412, height: 860, deviceScaleFactor: 2, mobile: true });
   const shot = async n => { const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync("/tmp/" + n, Buffer.from(r.result.data, "base64")); };
-  const log = []; const ok = (n, c) => { log.push((c ? "PASS " : "FAIL ") + n); if (!c) process.exitCode = 1; };
+  const log = []; const ok=(n,c)=>{ console.log((c?"PASS ":"FAIL ")+n);log.push((c ? "PASS " : "FAIL ") + n); if (!c) process.exitCode = 1; };
   await send("Page.navigate", { url: URL }); await sleep(900);
   await ev("localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.removeItem('bldgen_joy');localStorage.removeItem('bldgen_joypos')");
   await send("Page.navigate", { url: URL }); await sleep(900);
