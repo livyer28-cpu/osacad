@@ -1,7 +1,8 @@
 # OSA Station digest
 
-Updated 2026-12-20T09:32:10+0200
+Updated 2026-12-20T09:32:46+0200
 
-**0 finished, 0 need a look, 0 waiting**
+**1 finished, 0 need a look, 0 waiting**
 
-Nothing has run yet.
+## Last 24 hours
+- `zz-verify-final` OK (0s) final check of the station code
