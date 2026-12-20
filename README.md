@@ -14,12 +14,24 @@ station, starts it, and starts it again at every sign-in.
 
 After that: nothing. Work is queued from outside.
 
+**Where it lives:** `D:\AI\station` if D: exists and is writable, otherwise
+`%USERPROFILE%\AI\station`. The installer prints the path it chose.
+
+**No window.** It runs under `pythonw.exe`, so there is nothing on screen to
+close by accident. It comes back at every sign-in from a `.vbs` in the Startup
+folder (no admin rights, no scheduled task to break).
+
+**Is it alive?** Double-click the desktop icon `OSA Station status`. It opens
+`STATUS.txt`: alive time, what it is doing, whether the link is up, how many
+jobs are waiting, the last result, and the abort key. The same facts are in
+`logs/station-<date>.jsonl`.
+
 ## The four safety rules, built in
 
 - **Instant abort**: `Ctrl+Alt+Q` kills whatever is running and marks the job
   `aborted`. `stop.cmd` does the same from a double-click.
 - **Action log**: `logs/station-<date>.jsonl` records every poll, claim, run,
-  verdict and push. Each job's full console output is in `results/<id>/output.log`.
+  verdict and push; `STATUS.txt` is the one-screen version. Each job's full console output is in `results/<id>/output.log`.
 - **Deny list**: a job whose command text mentions deleting, paying, or
   passwords never starts. It is marked `denied` and nothing executes.
 - **No secrets here**: the station never holds a password, card or key. The
