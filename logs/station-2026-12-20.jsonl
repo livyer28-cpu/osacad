@@ -10,3 +10,4 @@
 {"ts": "2026-12-20T09:31:06+0200", "event": "exec_start", "job": "2026-12-20-b-demo-fail", "cmd": "/usr/bin/python3", "shell": "python"}
 {"ts": "2026-12-20T09:31:07+0200", "event": "exec_end", "job": "2026-12-20-b-demo-fail", "exit_code": 2, "duration_s": 0.5, "timed_out": false}
 {"ts": "2026-12-20T09:31:07+0200", "event": "job_end", "job": "2026-12-20-b-demo-fail", "state": "failed", "exit_code": 2}
+{"ts": "2026-12-20T09:31:08+0200", "event": "pushed", "message": "station: 2026-12-20-b-demo-fail failed"}
