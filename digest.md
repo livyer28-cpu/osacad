@@ -1,7 +1,8 @@
 # OSA Station digest
 
-Updated 2026-12-20T09:32:48+0200
+Updated 2026-12-20T09:32:56+0200
 
-**0 finished, 0 need a look, 0 waiting**
+**0 finished, 0 need a look, 1 waiting**
 
-Nothing has run yet.
+## Waiting
+- `2026-12-20-env-check`
