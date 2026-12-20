@@ -1,1 +1,5 @@
 {"ts": "2026-12-20T09:32:43+0200", "event": "station_start", "folder": "/tmp/osa/src", "poll_s": 60}
+{"ts": "2026-12-20T09:32:45+0200", "event": "pushed", "message": "station: zz-verify-final running"}
+{"ts": "2026-12-20T09:32:45+0200", "event": "exec_start", "job": "zz-verify-final", "cmd": "/usr/bin/python3", "shell": "python"}
+{"ts": "2026-12-20T09:32:45+0200", "event": "exec_end", "job": "zz-verify-final", "exit_code": 0, "duration_s": 0.5, "timed_out": false}
+{"ts": "2026-12-20T09:32:45+0200", "event": "job_end", "job": "zz-verify-final", "state": "done", "exit_code": 0}
