@@ -1,0 +1,7 @@
+Paste this one line into PowerShell on the laptop (Windows key, type PowerShell, Enter):
+
+if(-not(Get-Command winget -EA 0)){Write-Host 'winget is missing: update App Installer from the Microsoft Store, then paste this again';return};$ErrorActionPreference='Continue';$R='livyer28-cpu/osacad';if(-not(Get-Command gh -EA 0)){winget install -e --id GitHub.cli --silent --accept-package-agreements --accept-source-agreements|Out-Null;$env:Path=[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User')};gh auth status 2>$null|Out-Null;if($LASTEXITCODE -ne 0){gh auth login --hostname github.com --git-protocol https --web};$f="$env:TEMP\osa-install.ps1";gh api "repos/$R/contents/install.ps1?ref=station" -H 'Accept: application/vnd.github.raw'|Set-Content -Encoding UTF8 $f;if((Get-Item $f).Length -lt 1000){Write-Host 'download failed - paste the line again';return};powershell -NoProfile -ExecutionPolicy Bypass -File $f
+
+That is the whole install: it adds Git, Python and GitHub CLI if they are missing,
+opens GitHub once for a one-click sign-in, downloads the station, starts it now and
+at every sign-in, and prints a check at the end.
