@@ -185,7 +185,10 @@ def publish(message):
             return True
         log_event("push_retry", attempt=attempt + 1,
                   detail=(p.stderr or "").strip()[:300])
-        git("pull", "--rebase", "--autostash", "origin", "station", "--quiet")
+        p2 = git("pull", "--rebase", "--autostash", "origin", "station", "--quiet")
+        if p2.returncode != 0:
+            git("rebase", "--abort")
+            git("reset", "--hard", "origin/station")
         time.sleep(5)
     log_event("push_failed", message=message)
     return False

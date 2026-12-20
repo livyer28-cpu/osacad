@@ -1,0 +1,1 @@
+{"id":"zz-last","title":"last check","shell":"python","run":"print('LAST-OK')","timeout_min":2,"done_when":{"exit_code":0,"output_contains":["LAST-OK"]}}
