@@ -344,7 +344,12 @@ def execute(job, jid, cfg):
     started = time.time()
     say("run %s: %s" % (jid, (job.get("title") or "")[:70]))
     log_event("exec_start", job=jid, cmd=cmd[0], shell=job.get("shell"))
-    proc = subprocess.Popen(cmd, **kwargs)
+    try:
+        proc = subprocess.Popen(cmd, **kwargs)
+    except Exception as exc:
+        say("could not start the job: %s" % exc)
+        log_event("exec_start_failed", job=jid, detail=str(exc)[:300])
+        return None, "could not start the job: %s" % exc, 0.0, False, wd
     STATE["proc"] = proc
     STATE["job"] = jid
 
@@ -509,7 +514,10 @@ def process(job_path, cfg):
         publish("station: %s aborted" % jid)
         return state
 
-    ok, checks, artifacts = verify(job, exit_code, text, wd, jid)
+    if exit_code is None:
+        ok, checks, artifacts = False, ["FAIL could not start: %s" % text], []
+    else:
+        ok, checks, artifacts = verify(job, exit_code, text, wd, jid)
     if timed_out:
         state, note = "failed", "Killed after hitting its time limit."
     elif ok:
