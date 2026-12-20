@@ -1,0 +1,13 @@
+{
+  "id": "2026-12-20-env-check",
+  "title": "First job: what this laptop already has (read-only inventory)",
+  "shell": "powershell",
+  "run": "$ErrorActionPreference = 'SilentlyContinue'\nfunction Show($n, $v) { \"{0,-22}: {1}\" -f $n, $v }\nShow 'computer' $env:COMPUTERNAME\nShow 'user' $env:USERNAME\nShow 'windows' (Get-CimInstance Win32_OperatingSystem).Caption\nShow 'cpu' (Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name)\nShow 'ram_gb' ([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1))\nShow 'free_c_gb' ([math]::Round((Get-PSDrive C).Free / 1GB, 1))\nif (Test-Path 'D:\\') { Show 'free_d_gb' ([math]::Round((Get-PSDrive D).Free / 1GB, 1)) }\nforeach ($t in 'git','python','java','javac','gradle','node','npm','adb','flutter','dart','gh','studio64') {\n  $c = Get-Command $t\n  Show $t ($(if ($c) { $c.Source } else { 'missing' }))\n}\nforeach ($p in @(\"$env:LOCALAPPDATA\\Android\\Sdk\", 'C:\\Program Files\\Android\\Android Studio', 'D:\\AI', 'D:\\AI\\station')) {\n  Show ('exists ' + $p) (Test-Path $p)\n}\n'ENV-OK'\n",
+  "timeout_min": 5,
+  "done_when": {
+    "exit_code": 0,
+    "output_contains": [
+      "ENV-OK"
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 # OSA Station digest
 
-Updated 2026-12-20T09:36:20+0200
+Updated 2026-12-20T09:36:21+0200
 
-**1 finished, 0 need a look, 0 waiting**
+**0 finished, 0 need a look, 1 waiting**
 
-## Last 24 hours
-- `zz-last` OK (0s) last check
+## Waiting
+- `2026-12-20-env-check`

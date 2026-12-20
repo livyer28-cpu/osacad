@@ -42,3 +42,4 @@
 {"ts": "2026-12-20T09:36:19+0200", "event": "exec_end", "job": "zz-last", "exit_code": 0, "duration_s": 0.5, "timed_out": false}
 {"ts": "2026-12-20T09:36:19+0200", "event": "job_end", "job": "zz-last", "state": "done", "exit_code": 0}
 {"ts": "2026-12-20T09:36:20+0200", "event": "pushed", "message": "station: zz-last done"}
+{"ts": "2026-12-20T09:36:21+0200", "event": "pushed", "message": "station: digest after done"}
