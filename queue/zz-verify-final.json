@@ -1,1 +1,0 @@
-{"id":"zz-verify-final","title":"final check of the station code","shell":"python","run":"from pathlib import Path\nPath('ok.txt').write_text('x'*40)\nprint('FINAL-OK')","timeout_min":3,"done_when":{"exit_code":0,"files_exist":["ok.txt"],"output_contains":["FINAL-OK"]}}
