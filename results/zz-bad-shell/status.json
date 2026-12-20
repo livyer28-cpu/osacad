@@ -1,0 +1,8 @@
+{
+  "id": "zz-bad-shell",
+  "state": "running",
+  "at": "2026-12-20T09:35:11+0200",
+  "host": "unknown",
+  "title": "job whose shell cannot start must fail cleanly",
+  "started": "2026-12-20T09:35:11+0200"
+}
