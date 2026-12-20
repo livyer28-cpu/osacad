@@ -100,3 +100,28 @@ lines: 1
 {"ts": "2026-12-20T09:31:48+0200", "event": "offline", "detail": "error: unable to read askpass response from '/bin/false'\nfatal: could not read Username for 'https://github.com': terminal prompts disabled"}
 {"ts": "2026-12-20T09:31:48+0200", "event": "station_start", "folder": "/tmp/osa/src", "poll_s": 60}
 ```
+
+## 5. A job whose shell cannot start - failed cleanly, station survived
+
+Run on a Linux box where `powershell` does not exist, which is the same shape as a
+missing tool on the laptop:
+
+```
+[09:35:25] could not start the job: [Errno 13] Permission denied: 'powershell'
+[09:35:25] 2026-12-20-env-check FAILED in 0s
+[09:35:27] cycle done: link up, job failed
+```
+
+The next cycle ran the following job normally. Before this fix the exception killed
+the station process instead of failing one job.
+
+## 6. No console (pythonw) - the station logs itself
+
+pythonw.exe gives a Python process no stdout. Simulated by setting stdout to None:
+the station created `logs/console-<date>.log`, kept running, and wrote `STATUS.txt`
+(alive time, state, link, jobs waiting, last result, abort key).
+
+## Final state
+
+The last pass of the finished code ran a normal job to `done` and left the branch
+with one job waiting: `2026-12-20-env-check`, the read-only laptop inventory.
