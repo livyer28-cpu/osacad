@@ -1,1 +1,0 @@
-{"id":"zz-final","title":"final code check","shell":"python","run":"print('FINAL-OK')","timeout_min":2,"done_when":{"exit_code":0,"output_contains":["FINAL-OK"]}}
