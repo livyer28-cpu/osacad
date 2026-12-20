@@ -1,4 +1,5 @@
 work/
 STOP
+STATUS.txt
 *.pyc
 __pycache__/

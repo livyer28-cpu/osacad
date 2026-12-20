@@ -79,13 +79,27 @@ if ($LASTEXITCODE -ne 0) {
 }
 gh auth setup-git *> $null
 
-# --- Where the station lives
-$base = if (Test-Path 'D:\') { 'D:\AI\station' } else { Join-Path $env:USERPROFILE 'osa-station' }
+# --- Where the station lives: D: if it is there and writable, otherwise the user profile
+$base = $null
+if (Test-Path 'D:\') {
+  try {
+    New-Item -ItemType Directory -Force -Path 'D:\AI' | Out-Null
+    $probe = Join-Path 'D:\AI' '.osa-write-test'
+    Set-Content -Path $probe -Value 'ok' -Encoding ASCII
+    Remove-Item $probe -Force
+    $base = 'D:\AI\station'
+  } catch {
+    $base = $null
+  }
+}
+if (-not $base) { $base = Join-Path $env:USERPROFILE 'AI\station' }
+Say "station folder: $base"
+
 if (Test-Path (Join-Path $base '.git')) {
   Say 'updating the station files'
   git -C $base pull --rebase --autostash origin $Branch --quiet
 } else {
-  Say "installing into $base"
+  Say 'downloading the station'
   New-Item -ItemType Directory -Force -Path (Split-Path $base) | Out-Null
   git clone --branch $Branch --single-branch "https://github.com/$Repo.git" $base --quiet
   if ($LASTEXITCODE -ne 0) { throw 'could not download the station files' }
@@ -93,7 +107,7 @@ if (Test-Path (Join-Path $base '.git')) {
 git -C $base config user.name  'OSA Station' | Out-Null
 git -C $base config user.email 'station@osacad.local' | Out-Null
 
-# --- Launchers
+# --- Launchers (station.cmd is the manual one, with a console you can watch)
 @"
 @echo off
 title OSA Station
@@ -108,23 +122,43 @@ cd /d "%~dp0"
 timeout /t 3 >nul
 "@ | Set-Content -Path (Join-Path $base 'stop.cmd') -Encoding ASCII
 
-# --- Start at every sign-in (minimised window, no admin rights needed)
+# --- Run with no window at all, and come back at every sign-in
+$pyw = Join-Path (Split-Path $py) 'pythonw.exe'
+if (-not (Test-Path $pyw)) { $pyw = $py }
+
 $startup = [Environment]::GetFolderPath('Startup')
+$old = Join-Path $startup 'OSA Station.cmd'
+if (Test-Path $old) { Remove-Item $old -Force }
 @"
-@echo off
-start "OSA Station" /min "$base\station.cmd"
-"@ | Set-Content -Path (Join-Path $startup 'OSA Station.cmd') -Encoding ASCII
+Set sh = CreateObject("WScript.Shell")
+sh.CurrentDirectory = "$base"
+sh.Run """$pyw"" station.py", 0, False
+"@ | Set-Content -Path (Join-Path $startup 'OSA Station.vbs') -Encoding ASCII
 
-# --- Start it now
-Start-Process -FilePath (Join-Path $base 'station.cmd') -WindowStyle Minimized
+# --- One desktop icon that opens the status line
+try {
+  $desk = [Environment]::GetFolderPath('Desktop')
+  $ws = New-Object -ComObject WScript.Shell
+  $sc = $ws.CreateShortcut((Join-Path $desk 'OSA Station status.lnk'))
+  $sc.TargetPath = Join-Path $base 'STATUS.txt'
+  $sc.WorkingDirectory = $base
+  $sc.IconLocation = 'shell32.dll,21'
+  $sc.Save()
+} catch {
+  Say 'could not add the desktop status icon (the station still works)'
+}
 
-Start-Sleep -Seconds 2
+# --- Start it now, no window
+Start-Process -FilePath $pyw -ArgumentList 'station.py' -WorkingDirectory $base -WindowStyle Hidden
+Start-Sleep -Seconds 4
+
 Head 'Station check'
 & $py (Join-Path $base 'station.py') --doctor
 
 Head 'Done'
 Say "station folder  : $base"
-Say 'it is running now, and again at every sign-in, in a minimised window called OSA Station'
+Say 'it is running now with no window, and again at every sign-in'
+Say 'is it alive?    : double-click the desktop icon "OSA Station status"'
 Say 'stop everything : Ctrl+Alt+Q, or double-click stop.cmd in that folder'
 Say 'action log      : logs\station-<today>.jsonl in that folder'
 Say 'jobs / results  : queue\ and results\ in the same folder'

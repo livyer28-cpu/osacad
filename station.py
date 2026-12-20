@@ -103,7 +103,21 @@ def human(seconds):
 
 def say(msg):
     line = "[%s] %s" % (now().strftime("%H:%M:%S"), msg)
-    print(line, flush=True)
+    try:
+        print(line, flush=True)
+    except Exception:
+        pass
+
+
+def ensure_output():
+    """pythonw.exe has no console: give the station a log file to print into."""
+    if sys.stdout is not None:
+        return
+    LOGS.mkdir(parents=True, exist_ok=True)
+    fh = open(LOGS / ("console-%s.log" % now().strftime("%Y-%m-%d")), "a",
+              encoding="utf-8", buffering=1)
+    sys.stdout = fh
+    sys.stderr = fh
 
 
 def log_event(event, **fields):
@@ -483,6 +497,7 @@ def process(job_path, cfg):
 
     STATE["abort"].clear()
     STATE["reason"] = ""
+    write_heartbeat(cfg, True)
     exit_code, text, duration, timed_out, wd = execute(job, jid, cfg)
 
     if STATE["abort"].is_set():
@@ -577,6 +592,41 @@ def build_digest(cfg):
     (ROOT / "digest.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def write_heartbeat(cfg, link):
+    """A one-screen answer to 'is it running?' - kept local, never committed."""
+    pending = [p.stem for p in job_files() if status_of(p.stem) is None]
+    last = None
+    if RESULTS.exists():
+        for st in RESULTS.glob("*/status.json"):
+            try:
+                rec = json.loads(st.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            if not last or rec.get("at", "") > last.get("at", ""):
+                last = rec
+    if STATE["job"]:
+        state = "running %s" % STATE["job"]
+    else:
+        state = "waiting for work" if not pending else "about to start the next job"
+    lines = [
+        "OSA Station",
+        "",
+        "alive        : %s" % now().strftime("%Y-%m-%d %H:%M:%S"),
+        "state        : %s" % state,
+        "link         : %s" % ("ok" if link else "offline - will retry"),
+        "jobs waiting : %d" % len(pending),
+        "abort        : Ctrl+Alt+Q  (or double-click stop.cmd)",
+    ]
+    if last:
+        lines.append("last result  : %s - %s at %s" % (last.get("id"), last.get("state"),
+                                                       last.get("at", "")[:16]))
+    lines += ["", "full log: logs\\station-%s.jsonl" % now().strftime("%Y-%m-%d")]
+    try:
+        (ROOT / "STATUS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def cycle(cfg):
     online = sync(cfg)
     recover_stalled(cfg)
@@ -590,6 +640,7 @@ def cycle(cfg):
         ran = process(path, cfg)
         break  # one job per cycle keeps the log and the digest tidy
     build_digest(cfg)
+    write_heartbeat(cfg, online)
     if ran:
         publish("station: digest after %s" % ran)
     return online, ran
@@ -637,6 +688,8 @@ def main():
         build_digest(cfg)
         print((ROOT / "digest.md").read_text(encoding="utf-8"))
         return 0
+
+    ensure_output()
 
     for d in (QUEUE, RESULTS, LOGS, WORK):
         d.mkdir(parents=True, exist_ok=True)
