@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-20-d-demo-abort",
+  "state": "running",
+  "at": "2026-12-20T09:31:29+0200",
+  "host": "unknown",
+  "title": "Demo: abort kills a long job and the queue moves on",
+  "started": "2026-12-20T09:31:29+0200"
+}
