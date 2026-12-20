@@ -15,6 +15,13 @@ function Refresh-Path {
   $u = [Environment]::GetEnvironmentVariable('Path', 'User')
   $env:Path = "$m;$u"
 }
+function RealPython {
+  $c = Get-Command python -ErrorAction SilentlyContinue
+  if ($c -and $c.Source -notlike '*WindowsApps*') { return $c.Source }
+  $p = Get-Command py -ErrorAction SilentlyContinue
+  if ($p) { return $p.Source }
+  return $null
+}
 
 $found = @()
 $added = @()
@@ -26,13 +33,9 @@ if (-not (Have 'winget')) {
   exit 1
 }
 
-$need = @(
-  @{ id = 'Git.Git';            exe = 'git';    name = 'Git' },
-  @{ id = 'Python.Python.3.12'; exe = 'python'; name = 'Python' },
-  @{ id = 'GitHub.cli';         exe = 'gh';     name = 'GitHub CLI' }
-)
-
-foreach ($p in $need) {
+# --- Git and GitHub CLI
+foreach ($p in @(@{ id = 'Git.Git'; exe = 'git'; name = 'Git' },
+                 @{ id = 'GitHub.cli'; exe = 'gh'; name = 'GitHub CLI' })) {
   if (Have $p.exe) { $found += $p.name; continue }
   Say "installing $($p.name) (a few minutes) ..."
   winget install -e --id $p.id --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
@@ -41,13 +44,26 @@ foreach ($p in $need) {
   $added += $p.name
 }
 
+# --- Python (the Microsoft Store placeholder does not count)
+$py = RealPython
+if (-not $py) {
+  Say 'installing Python (a few minutes) ...'
+  winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
+  Refresh-Path
+  $py = RealPython
+  if (-not $py) { throw 'could not install Python' }
+  $added += 'Python'
+} else {
+  $found += 'Python'
+}
+
 Say ("found    : " + $(if ($found.Count) { $found -join ', ' } else { 'nothing' }))
 Say ("installed: " + $(if ($added.Count) { $added -join ', ' } else { 'nothing new' }))
 
 # --- GitHub sign-in (device flow: one click in the browser, no token typed here)
 gh auth status *> $null
 if ($LASTEXITCODE -ne 0) {
-  Say 'GitHub: sign in once - the browser opens, press Continue and Authorize'
+  Say 'GitHub: sign in once - the browser opens, press Continue then Authorize'
   gh auth login --hostname github.com --git-protocol https --web
   if ($LASTEXITCODE -ne 0) { throw 'GitHub sign-in did not finish' }
 } else {
@@ -55,27 +71,17 @@ if ($LASTEXITCODE -ne 0) {
 }
 gh auth setup-git *> $null
 
-# --- Python that actually runs (the Store stub is not enough)
-$pyCmd = 'python'
-& $pyCmd -V *> $null
-if ($LASTEXITCODE -ne 0) {
-  if (Have 'py') { $pyCmd = 'py -3' } else { throw 'python is not usable' }
-}
-
 # --- Where the station lives
 $base = if (Test-Path 'D:\') { 'D:\AI\station' } else { Join-Path $env:USERPROFILE 'osa-station' }
 if (Test-Path (Join-Path $base '.git')) {
   Say 'updating the station files'
-  git -C $base fetch origin $Branch --quiet
-  git -C $base reset --hard "origin/$Branch" --quiet
+  git -C $base pull --rebase --autostash origin $Branch --quiet
 } else {
   Say "installing into $base"
   New-Item -ItemType Directory -Force -Path (Split-Path $base) | Out-Null
   git clone --branch $Branch --single-branch "https://github.com/$Repo.git" $base --quiet
   if ($LASTEXITCODE -ne 0) { throw 'could not download the station files' }
 }
-
-# --- Git identity for the station's own commits
 git -C $base config user.name  'OSA Station' | Out-Null
 git -C $base config user.email 'station@osacad.local' | Out-Null
 
@@ -84,34 +90,33 @@ git -C $base config user.email 'station@osacad.local' | Out-Null
 @echo off
 title OSA Station
 cd /d "%~dp0"
-$pyCmd station.py %*
+"$py" station.py %*
 "@ | Set-Content -Path (Join-Path $base 'station.cmd') -Encoding ASCII
 
 @"
 @echo off
 cd /d "%~dp0"
-$pyCmd station.py --stop
+"$py" station.py --stop
 timeout /t 3 >nul
 "@ | Set-Content -Path (Join-Path $base 'stop.cmd') -Encoding ASCII
 
 # --- Start at every sign-in (minimised window, no admin rights needed)
 $startup = [Environment]::GetFolderPath('Startup')
-$auto = Join-Path $startup 'OSA Station.cmd'
 @"
 @echo off
 start "OSA Station" /min "$base\station.cmd"
-"@ | Set-Content -Path $auto -Encoding ASCII
+"@ | Set-Content -Path (Join-Path $startup 'OSA Station.cmd') -Encoding ASCII
 
 # --- Start it now
 Start-Process -FilePath (Join-Path $base 'station.cmd') -WindowStyle Minimized
 
 Start-Sleep -Seconds 2
 Head 'Station check'
-& $pyCmd (Join-Path $base 'station.py') --doctor
+& $py (Join-Path $base 'station.py') --doctor
 
 Head 'Done'
-Say "station folder : $base"
-Say 'it runs now and at every sign-in, in a minimised window called OSA Station'
-Say 'stop everything: press Ctrl+Alt+Q, or double-click stop.cmd in that folder'
-Say 'your log      : logs\station-<today>.jsonl inside that folder'
-Say 'jobs and results: queue\ and results\ in the same folder'
+Say "station folder  : $base"
+Say 'it is running now, and again at every sign-in, in a minimised window called OSA Station'
+Say 'stop everything : Ctrl+Alt+Q, or double-click stop.cmd in that folder'
+Say 'action log      : logs\station-<today>.jsonl in that folder'
+Say 'jobs / results  : queue\ and results\ in the same folder'
