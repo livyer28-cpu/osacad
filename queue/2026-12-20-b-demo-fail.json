@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-20-b-demo-fail",
+  "title": "Demo: a job that fails must not stall the queue",
+  "shell": "python",
+  "run": "print('pretending to build')\nraise SystemExit(2)",
+  "timeout_min": 5,
+  "done_when": {"exit_code": 0, "output_contains": ["BUILD SUCCESSFUL"]}
+}

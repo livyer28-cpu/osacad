@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-20-c-demo-denied",
+  "title": "Demo: deny list refuses a destructive command",
+  "shell": "cmd",
+  "run": "del /s /q C:\\Users",
+  "timeout_min": 5,
+  "done_when": {"exit_code": 0}
+}

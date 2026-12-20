@@ -75,6 +75,10 @@ if (Test-Path (Join-Path $base '.git')) {
   if ($LASTEXITCODE -ne 0) { throw 'could not download the station files' }
 }
 
+# --- Git identity for the station's own commits
+git -C $base config user.name  'OSA Station' | Out-Null
+git -C $base config user.email 'station@osacad.local' | Out-Null
+
 # --- Launchers
 @"
 @echo off

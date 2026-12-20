@@ -1,0 +1,13 @@
+{
+  "id": "2026-12-20-a-demo-pass",
+  "title": "Demo: prove the station carries a job unattended",
+  "shell": "python",
+  "run": "from pathlib import Path\nimport datetime\nPath('out.txt').write_text('built at ' + datetime.datetime.now().isoformat(), encoding='utf-8')\nprint('STATION-OK out.txt written')\nprint('lines:', len(Path('out.txt').read_text().splitlines()))",
+  "timeout_min": 5,
+  "done_when": {
+    "exit_code": 0,
+    "files_exist": ["out.txt"],
+    "output_contains": ["STATION-OK"],
+    "min_bytes": {"out.txt": 10}
+  }
+}
