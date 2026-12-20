@@ -1,8 +1,14 @@
 {
   "id": "zz-last",
-  "state": "running",
-  "at": "2026-12-20T09:36:17+0200",
+  "state": "done",
+  "at": "2026-12-20T09:36:19+0200",
   "host": "unknown",
   "title": "last check",
-  "started": "2026-12-20T09:36:17+0200"
+  "exit_code": 0,
+  "duration_s": 0.5,
+  "checks": [
+    "PASS exit code 0 (wanted 0)",
+    "PASS output contains 'LAST-OK'"
+  ],
+  "artifacts": []
 }
