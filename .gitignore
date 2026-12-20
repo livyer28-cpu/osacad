@@ -1,0 +1,4 @@
+work/
+STOP
+*.pyc
+__pycache__/
