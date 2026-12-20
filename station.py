@@ -233,11 +233,13 @@ def build_command(shell, run_text, wd):
         return [sys.executable, str(script)]
     if shell == "powershell":
         script = wd / "_run.ps1"
-        script.write_text(run_text, encoding="utf-8")
+        head = ("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
+                "$OutputEncoding = [System.Text.Encoding]::UTF8\n")
+        script.write_text(head + run_text, encoding="utf-8-sig")
         return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
     if shell == "cmd":
         script = wd / "_run.cmd"
-        script.write_text(run_text, encoding="utf-8")
+        script.write_text("chcp 65001 >nul\r\n" + run_text, encoding="utf-8")
         return ["cmd", "/c", str(script)]
     if shell in ("sh", "bash"):
         script = wd / "_run.sh"
@@ -317,8 +319,9 @@ def execute(job, jid, cfg):
     env.setdefault("PYTHONUNBUFFERED", "1")
     env["OSA_JOB_ID"] = jid
 
+    env.setdefault("PYTHONIOENCODING", "utf-8")
     kwargs = dict(cwd=str(wd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                  text=True, errors="replace", bufsize=1, env=env)
+                  text=True, encoding="utf-8", errors="replace", bufsize=1, env=env)
     if os.name == "nt":
         kwargs["creationflags"] = 0x00000200  # CREATE_NEW_PROCESS_GROUP
     else:
