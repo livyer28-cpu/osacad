@@ -21,3 +21,4 @@
 {"ts": "2026-12-20T09:35:12+0200", "event": "exec_start_failed", "job": "zz-bad-shell", "detail": "[Errno 13] Permission denied: 'powershell'"}
 {"ts": "2026-12-20T09:35:12+0200", "event": "job_end", "job": "zz-bad-shell", "state": "failed", "exit_code": null}
 {"ts": "2026-12-20T09:35:13+0200", "event": "pushed", "message": "station: zz-bad-shell failed"}
+{"ts": "2026-12-20T09:35:14+0200", "event": "pushed", "message": "station: digest after failed"}
