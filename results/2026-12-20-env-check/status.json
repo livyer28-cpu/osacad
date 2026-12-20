@@ -1,8 +1,13 @@
 {
   "id": "2026-12-20-env-check",
-  "state": "running",
-  "at": "2026-12-20T09:35:07+0200",
+  "state": "failed",
+  "at": "2026-12-20T09:35:08+0200",
   "host": "unknown",
   "title": "First job: what this laptop already has (read-only inventory)",
-  "started": "2026-12-20T09:35:07+0200"
+  "exit_code": null,
+  "duration_s": 0.0,
+  "checks": [
+    "FAIL could not start: could not start the job: [Errno 13] Permission denied: 'powershell'"
+  ],
+  "artifacts": []
 }
