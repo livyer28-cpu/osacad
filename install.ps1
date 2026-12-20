@@ -7,6 +7,14 @@ $ProgressPreference    = 'SilentlyContinue'
 $Repo   = 'livyer28-cpu/osacad'
 $Branch = 'station'
 
+trap {
+  Write-Host ""
+  Write-Host ("FAILED: " + $_.Exception.Message) -ForegroundColor Red
+  Write-Host ("step: line " + $_.InvocationInfo.ScriptLineNumber)
+  Write-Host "Paste this line into the chat and it will be fixed."
+  exit 1
+}
+
 function Say($msg)  { Write-Host "   $msg" }
 function Head($msg) { Write-Host ""; Write-Host $msg -ForegroundColor Cyan }
 function Have($exe) { return [bool](Get-Command $exe -ErrorAction SilentlyContinue) }
