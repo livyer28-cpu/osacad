@@ -1,5 +1,6 @@
 work/
 STOP
 STATUS.txt
+logs/console-*.log
 *.pyc
 __pycache__/

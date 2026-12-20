@@ -1,0 +1,1 @@
+{"id":"zz-bad-shell","title":"job whose shell cannot start must fail cleanly","shell":"powershell","run":"Write-Output hi","timeout_min":2,"done_when":{"exit_code":0}}
