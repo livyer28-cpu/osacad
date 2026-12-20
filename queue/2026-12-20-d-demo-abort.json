@@ -1,0 +1,8 @@
+{
+  "id": "2026-12-20-d-demo-abort",
+  "title": "Demo: abort kills a long job and the queue moves on",
+  "shell": "python",
+  "run": "import time\nprint('long job started', flush=True)\nfor i in range(60):\n    time.sleep(1)\n    print('tick', i, flush=True)\nprint('SHOULD-NOT-FINISH')",
+  "timeout_min": 10,
+  "done_when": {"exit_code": 0, "output_contains": ["SHOULD-NOT-FINISH"]}
+}

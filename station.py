@@ -385,7 +385,7 @@ def verify(job, exit_code, text, wd, jid):
         p = safe_join(wd, rel)
         good = p.exists() and p.stat().st_size > 0
         ok = ok and good
-        size = ("%.1f KB" % (p.stat().st_size / 1024.0)) if p.exists() else "missing"
+        size = size_label(p.stat().st_size) if p.exists() else "missing"
         checks.append(("PASS" if good else "FAIL") + " file %s (%s)" % (rel, size))
     for needle in dw.get("output_contains") or []:
         good = needle in text
@@ -410,6 +410,14 @@ def verify(job, exit_code, text, wd, jid):
             shutil.copy2(p, dest)
             artifacts.append(str(dest.relative_to(ROOT)))
     return ok, checks, artifacts
+
+
+def size_label(n):
+    if n < 1024:
+        return "%d bytes" % n
+    if n < 1024 * 1024:
+        return "%.1f KB" % (n / 1024.0)
+    return "%.1f MB" % (n / (1024.0 * 1024.0))
 
 
 def tail(text, lines=40):
@@ -477,7 +485,8 @@ def process(job_path, cfg):
     if STATE["abort"].is_set():
         state = "aborted"
         note = "Stopped on request (%s)." % (STATE["reason"] or "stop")
-        write_status(jid, state, reason=note, duration_s=round(duration, 1))
+        write_status(jid, state, title=job.get("title"), reason=note,
+                     duration_s=round(duration, 1))
         write_verdict(jid, job, state, [], text, duration, note)
         publish("station: %s aborted" % jid)
         return state
@@ -489,8 +498,8 @@ def process(job_path, cfg):
         state, note = "done", ""
     else:
         state, note = "failed", "The job ran but its definition of done did not pass."
-    write_status(jid, state, exit_code=exit_code, duration_s=round(duration, 1),
-                 checks=checks, artifacts=artifacts)
+    write_status(jid, state, title=job.get("title"), exit_code=exit_code,
+                 duration_s=round(duration, 1), checks=checks, artifacts=artifacts)
     write_verdict(jid, job, state, checks, text, duration, note)
     say("%s %s in %s" % (jid, state.upper(), human(duration)))
     log_event("job_end", job=jid, state=state, exit_code=exit_code)

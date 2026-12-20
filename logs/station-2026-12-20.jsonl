@@ -15,3 +15,5 @@
 {"ts": "2026-12-20T09:31:09+0200", "event": "station_start", "folder": "/tmp/osa/src", "poll_s": 60}
 {"ts": "2026-12-20T09:31:09+0200", "event": "denied", "job": "2026-12-20-c-demo-denied", "rule": "delete / destroy", "matched": "del"}
 {"ts": "2026-12-20T09:31:11+0200", "event": "pushed", "message": "station: 2026-12-20-c-demo-denied denied (delete / destroy)"}
+{"ts": "2026-12-20T09:31:12+0200", "event": "pushed", "message": "station: digest after denied"}
+{"ts": "2026-12-20T09:31:12+0200", "event": "station_start", "folder": "/tmp/osa/src", "poll_s": 60}
