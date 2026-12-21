@@ -12,7 +12,7 @@ const EXPECT_LEN = fs.readFileSync(__dirname+"/dall_sample.lsp","utf8").length;
  await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2.625,mobile:true});
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
  const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
- await send("Page.navigate",{url:URL});await sleep(1000);
+ await send("Page.navigate",{url:URL});await sleep(1000); await E("window.__lispPickAll=1;1");
  await E('localStorage.removeItem("osacad_lisp"); setLang("en");');
  await E("document.getElementById('lc_open').click();1");await sleep(300);
  ok("LISP panel opens",await E("!!document.getElementById('lispp')"));

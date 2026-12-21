@@ -10,7 +10,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2.625,mobile:true});
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
  const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
- await send("Page.navigate",{url:URL});await sleep(1000);
+ await send("Page.navigate",{url:URL});await sleep(1000); await E("window.__lispPickAll=1;1");
  await E('setLang("en")');
  console.log("dbg",await E("document.getElementById(\"lispchips\")?document.getElementById(\"lispchips\").innerHTML.slice(0,80):\"nochips\""));
  const vis=async sel=>JSON.parse(await E("(()=>{const b=document.querySelector('"+sel+"');if(!b)return 'null';const q=b.getBoundingClientRect();return JSON.stringify({l:q.left,r:q.right,t:q.top,b:q.bottom,vw:innerWidth,vh:innerHeight})})()"));
@@ -29,7 +29,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await E("document.getElementById('lispbarcancel').click();1");await sleep(300);
  ok("cancel leaves the drawing unchanged",(await E("doc.ents.length"))===n0);
  await shot("lispchips_en.png");
- await send("Page.navigate",{url:URL});await sleep(1200);
+ await send("Page.navigate",{url:URL});await sleep(1200); await E("window.__lispPickAll=1;1");
  ok("chips survive a reload",(await E("document.querySelectorAll('#lispchips .lc_run').length"))>=1);
  await E("localStorage.removeItem('osacad_lisp');1");
  console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);

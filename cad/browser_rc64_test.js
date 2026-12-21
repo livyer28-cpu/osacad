@@ -26,7 +26,13 @@ async function run(edition, port) {
  await E("APP.doc.ents.length=0;APP.doc.layers={'0':{color:7}};APP.doc.layer('WALLS',3);APP.doc.layer('SLAB',5);APP.doc.add({t:'LINE',a:[0,0],b:[3,4],layer:'WALLS'});APP.doc.add({t:'PLINE',pts:[[0,0],[4,0],[4,3],[0,3]],closed:true,layer:'SLAB'});APP.doc.cur='0';1");
  await E("window.__saved=[];window.AndroidBridge=Object.assign(window.AndroidBridge||{},{save:(n,t)=>{window.__saved.push([n,t]);return 'saved '+n}});1");
  await sleep(1500); await E("(document.getElementById('sgp')||{remove(){}}).remove();1"); await E("closeTray();document.querySelector('#dock .dk[data-dk=measure]').click()"); await sleep(250);
- ok(P("Measure tray offers Quantity table"), (await E("!!document.querySelector('#tray .tb[data-id=qtytable]')&&!document.querySelector('#tray .tb[data-id=qtytable]').classList.contains('lk')")) === true);
+ /* Corrected 2026-12-15 (Osama's decision): the quantity table is a Pro feature - the "what Pro adds" screen lists
+    quantity take-off among the Pro tools - so in the trial edition the measure tray shows it marked as locked
+    («محتاج تفعيل») instead of open. The old expectation was that it stays free; the lock is intended, not a bug. */
+ /* Corrected 2026-12-15 (Osama's decision): the quantity table is a Pro feature - the "what Pro adds" screen lists
+    quantity take-off among the Pro tools - so in the trial it is shown marked as locked («محتاج تفعيل»), and in the
+    full edition it is open. The old expectation was that it stays free in both; the trial lock is intended. */
+ ok(P("Measure tray offers Quantity table (" + (edition === "trial" ? "marked as a Pro tool" : "open") + ")"), (await E("(()=>{const b=document.querySelector('#tray .tb[data-id=qtytable]');if(!b)return false;const locked=b.classList.contains('lk')||b.dataset.locked==='1';return " + (edition === "trial" ? "locked" : "!locked") + "})()")) === true);
  await E("document.querySelector('#tray .tb[data-id=qtytable]').click()"); await sleep(300); await E("(document.getElementById('sgp')||{remove(){}}).remove();1");
  ok(P("panel opens with unit, title, CSV, PDF, close"), (await E("['qt_u','qt_t','qt_csv','qt_pdf','qt_close'].every(i=>!!document.getElementById(i))")) === true);
  await E("document.getElementById('qt_csv').click()"); await sleep(200);

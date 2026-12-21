@@ -9,14 +9,17 @@ const PLANCHAT = (() => {
   const ROOMS = [["اوضه نوم", "Bedroom"], ["اوضه الضيوف", "Guest"], ["غرفه نوم", "Bedroom"], ["غرفه معيشه", "Living"], ["اوضه معيشه", "Living"], ["غرفه سفره", "Dining"], ["سفره", "Dining"], ["صاله", "Living"], ["ريسبشن", "Reception"], ["استقبال", "Reception"], ["مطبخ", "Kitchen"], ["حمام", "Bath"], ["دورة مياه", "Bath"], ["تواليت", "Bath"], ["طرقه", "Corridor"], ["ممر", "Corridor"], ["مدخل", "Entry"], ["بلكونه", "Balcony"], ["مخزن", "Store"], ["مكتب", "Office"], ["جراج", "Garage"], ["سلم", "Stair"], ["bedroom", "Bedroom"], ["living", "Living"], ["kitchen", "Kitchen"], ["bath", "Bath"], ["toilet", "Bath"], ["corridor", "Corridor"], ["hall", "Hall"], ["balcony", "Balcony"], ["store", "Store"], ["office", "Office"], ["garage", "Garage"], ["dining", "Dining"], ["reception", "Reception"], ["entry", "Entry"], ["room", "Room"], ["اوضه", "Room"], ["غرفه", "Room"]];
   const SIDEW = [["S", /(جنوب|تحت|south|down|bottom)/], ["N", /(فوق|north|up|top)/], ["E", /(يمين|شرق|east|right)/], ["W", /(يسار|غرب|west|left)/]];
   const T = { // messages: [ar, en]
-    start: ["اهلا. هنبني المسقط سؤال سؤال. الاول: الرسم بالمتر ولا بالسنتي ولا بالمللي؟", "Hi. We will build the plan step by step. First: should the drawing be in metres, centimetres or millimetres?"],
+    start: ["أهلًا. هنبني المسقط سؤال ورا سؤال. الأول: الرسم بالمتر ولا بالسنتيمتر ولا بالملّيمتر؟", "Hi. We will build the plan step by step. First: should the drawing be in metres, centimetres or millimetres?"],
     askUnits: ["الوحدة: متر ولا سم ولا مم؟", "Units: metres, cm or mm?"],
     askWall: u => ["سمك الحيطة كام؟ (مثلا 20 سم)", "Wall thickness? (for example 20 cm)"],
     askText: ["حجم حروف الكتابة في الرسم كام؟ (مثلا 25 سم)", "Text height in the drawing? (for example 25 cm)"],
-    askRoom: ["قولي على اوضة: الاسم والعرض في العمق. مثال: صالة 5 في 4 متر", "Tell me a room: name and width x depth. Example: Living 5 x 4"],
     badNum: ["مفهمتش الرقم. اكتبه كده: 5 او 20 سم", "I did not get the number. Write it like 5 or 20 cm"],
   };
-  const newState = () => ({ spec: { units: null, wall: null, text: null, title: "", rooms: [], openings: [], heights: {} }, hpend: false, hdone: false, pend: null, draft: null, lang: "ar", started: false, ready: null });
+  /* 0.31.378: the closing line names the button that is actually on screen. The label is handed in by the panel, so a
+     rename of that button cannot leave the message pointing at a name that no longer exists. */
+  let RUNLABEL = { ar: "شغل", en: "Run" };
+  const setRunLabel = l => { if (l) RUNLABEL = { ar: String(l), en: String(l) }; };
+  const newState = () => ({ spec: { units: null, wall: null, text: null, title: "", rooms: [], openings: [], heights: {} }, hpend: false, hdone: false, textAuto: false, pend: null, draft: null, lang: "ar", started: false, ready: null });
   const L = (st, k, ...a) => { const t = typeof T[k] === "function" ? T[k](...a) : T[k]; return t[st.lang === "ar" ? 0 : 1]; };
   /* numbers: returns [{v, unit, i, end}] */
   function nums(s) {
@@ -37,11 +40,25 @@ const PLANCHAT = (() => {
     const w = findRoomWord(s); if (w) { const c = st.spec.rooms.filter(r => r.base === w.en); const mm = nums(s.slice(w.idx + w.key.length, w.idx + w.key.length + 8)); if (c.length === 1) return c[0]; if (c.length > 1 && mm.length && mm[0].v >= 1 && mm[0].v <= c.length && !mm[0].unit) return c[mm[0].v - 1]; if (c.length > 1) return { ambiguous: c }; } return null; }
   function sideOf(s) { for (const [k, re] of SIDEW) if (re.test(s)) return k; return null; }
   function reset(st) { const lang = st.lang; Object.assign(st, newState()); st.lang = lang; }
-  function summary(st) { const sp = st.spec; const l = [(st.lang === "ar" ? "الملخص: " : "Summary: ") + sp.units + ", wall " + sp.wall + ", text " + sp.text]; sp.rooms.forEach(r => l.push(r.name + "  " + r.w + " x " + r.d + "  @ (" + r4(r.x) + ", " + r4(r.y) + ")")); sp.openings.forEach(o => l.push(o.kind + " " + o.room + " " + o.side + " off " + o.off + " w " + o.wd + (o.kind === "door" ? " " + o.swing : ""))); return l.join("\n"); }
+  /* 0.31.379: the summary the user reads is a sentence, not the record the generator consumes. The machine form stays
+     in toDsl(); what comes back here names the unit and the side in words, so "door صالة S off 50 w 90 in" can never
+     reach a supervisor. */
+  const UAR = { m: "متر", cm: "سم", mm: "مم" }, SAR = { S: "تحت", N: "فوق", E: "يمين", W: "يسار" };
+  /* 0.31.379: the unit is a word in Arabic, not the Latin code, everywhere the chat prints it - the chips, the
+     confirmations, the IFC heights line, the "taken from the drawing" line and the summary. The code stays in the spec
+     and in the DSL, which is what the generator reads. */
+  const uw = (st, u) => st.lang === "ar" ? (UAR[u || st.spec.units] || (u || st.spec.units)) : (u || st.spec.units);
+  function summary(st) { const sp = st.spec, ar = st.lang === "ar", u = ar ? (UAR[sp.units] || sp.units) : sp.units;
+    const l = [ar ? ("الملخص: الرسم بال" + u + "، سمك الحيطة " + sp.wall + " " + u + "، حجم الكتابة " + sp.text + " " + u + (st.textAuto ? " (مفترضة)" : "")) : ("Summary: " + sp.units + ", wall " + sp.wall + ", text " + sp.text + (st.textAuto ? " (assumed)" : ""))];
+    sp.rooms.forEach(r => l.push(ar ? ("اوضة " + r.name + ": " + r.w + " في " + r.d + " " + u + "، عند (" + r4(r.x) + "، " + r4(r.y) + ")") : (r.name + "  " + r.w + " x " + r.d + "  @ (" + r4(r.x) + ", " + r4(r.y) + ")")));
+    sp.openings.forEach(o => { const kind = o.kind === "door" ? (ar ? "باب" : "door") : (ar ? "شباك" : "window"), side = ar ? (SAR[o.side] || o.side) : o.side;
+      l.push(ar ? (kind + " في " + o.room + "، ضلع " + side + "، بعد " + o.off + " وعرض " + o.wd + (o.kind === "door" ? "، يفتح " + (o.swing === "in" ? "لجوه" : "لبرا") : ""))
+                : (kind + " in " + o.room + ", side " + side + ", offset " + o.off + ", width " + o.wd + (o.kind === "door" ? ", opens " + o.swing : ""))); });
+    return l.join("\n"); }
   function toDsl(sp) { const q = n => /\s|[^\x20-\x7e]/.test(n) ? '"' + n + '"' : n; const o = ["units " + sp.units, "wall " + sp.wall, "text " + sp.text]; if (sp.title) o.push("title " + sp.title); for (const k of ["wall", "door", "window", "sill", "slab"]) if (sp.heights && sp.heights[k] > 0) o.push("height " + k + " " + sp.heights[k]); sp.rooms.forEach(r => o.push("room " + q(r.name) + " " + r4(r.x) + " " + r4(r.y) + " " + r.w + " " + r.d));
     sp.openings.forEach(p => o.push(p.kind + " " + q(p.room) + " " + p.side + " " + r4(p.off) + " " + r4(p.wd) + (p.kind === "door" ? " " + p.swing + " " + p.hinge : ""))); return o.join("\n") + "\n"; }
   const HSC = { m: 1, cm: 100, mm: 1000 }, HDEF = { wall: 3.0, door: 2.1, window: 1.2, sill: 0.9, slab: 0.2 }, HAR = { wall: "الحيطة", door: "الباب", window: "الشباك", sill: "الشباك من الارض", slab: "البلاطة" };
-  const hShow = (st, lang) => { const sp = st.spec, k = HSC[sp.units] || 1; return ["wall", "door", "window", "sill", "slab"].map(n => { const g = sp.heights[n] > 0; const v = g ? sp.heights[n] : r4(HDEF[n] * k); return (lang === "ar" ? HAR[n] : n) + " " + v + " " + sp.units + (g ? "" : (lang === "ar" ? " (مفترضة)" : " (ASSUMED)")); }).join("، "); };
+  const hShow = (st, lang) => { const sp = st.spec, k = HSC[sp.units] || 1; return ["wall", "door", "window", "sill", "slab"].map(n => { const g = sp.heights[n] > 0; const v = g ? sp.heights[n] : r4(HDEF[n] * k); return (lang === "ar" ? HAR[n] : n) + " " + v + " " + (lang === "ar" ? (UAR[sp.units] || sp.units) : sp.units) + (g ? "" : (lang === "ar" ? " (مفترضة)" : " (ASSUMED)")); }).join("، "); };
   function parseHeights(st, s) { const sp = st.spec, got = {}; const parts = s.split(/[\n,;]+|\s+(?=(?:ال)?(?:حيط|جدار|باب|شباك|بلاط|سقف|wall|door|window|sill|slab|floor)|and\s)/);
     for (const c of parts) { const ns = nums(c).filter(x => x.v > 0); if (!ns.length) continue; const U = x => r4(toUnits(x, sp.units)); const sm = /(من الارض|عن الارض|sill|اساس الشباك|above (?:the )?floor)/.exec(c);
       if (sm) { const after = ns.find(x => x.i >= sm.index), before = ns.filter(x => x.i < sm.index).pop(); if (after) { got.sill = U(after); if (before && /(شباك|window)/.test(c)) got.window = U(before); } else if (before) got.sill = U(before); continue; }
@@ -68,10 +85,23 @@ const PLANCHAT = (() => {
       Object.assign(sp.heights, got); st.hpend = false; st.hdone = true;
       const n0 = R.length; finish(st, R); if (st.ready) { say("ارتفاعات الـ IFC: " + hShow(st, "ar") + ". دوس زرار IFC عشان تحفظ الملف.", "IFC heights: " + hShow(st, "en") + ". Tap the IFC button to save the file."); } return R; }
     if (has(/^(خلاص|تم|كفايه|ولد|ابني|اطلع|اعمل الملف|done|finish|generate|build)/)) return finish(st, R);
+    /* 0.31.379: the skip chip goes to the next question at every question it sits beside, not only at the IFC
+       heights. A skipped value comes from the drawing setup - the same source finish() reads - and the reply says
+       it is assumed, so nothing lands in the drawing as a number the user never chose without saying so. */
+    if (/^(تخطي|skip|سيبها|skip it)$/.test(s)) {
+      let su = null; try { su = st.setup || (typeof drawingSetup === "function" ? drawingSetup() : null); } catch (e) { su = null; }
+      if (!sp.units) { say("الوحدة مش بتتخطى - مفيش حاجة بتشتغل من غيرها.", "The unit cannot be skipped - nothing works without it."); return R; }
+      const fromDraw = (v, u2) => r4((v / (HSC[u2] || 1)) * (HSC[sp.units] || 1));
+      if (!(sp.wall > 0)) { if (!su || !(su.wall > 0)) { say("مفيش سمك حيطة افتراضي في الرسمة. اكتب سمك الحيطة.", "The drawing carries no default wall thickness. Type it."); return R; } st.setup = su; sp.wall = fromDraw(su.wall, su.units); say("تمام، سمك الحيطة " + sp.wall + " " + uw(st) + " (مفترضة).", "Wall thickness " + sp.wall + " " + sp.units + " (assumed)."); return R; }
+if (!(sp.text > 0) && !st.textAuto) { st.textAuto = true; st.pend = null; say("حجم الكتابة هيتحدد من مقاس الرسمة نفسها لما تخلص (مفترضة).", "The text height will come from the plan's own size once it is drawn (assumed)."); return R; }
+      if (st.hpend) { st.hpend = false; st.hdone = true; finish(st, R); if (st.ready) say("ارتفاعات الـ IFC: " + hShow(st, "ar") + ". دوس زرار IFC عشان تحفظ الملف.", "IFC heights: " + hShow(st, "en") + ". Press the IFC button to save the file."); return R; }
+      if (st.draft && st.draft.ask === "off") return openTurn(st, "في وسط الضلع", R, st.draft);
+      say("مفيش سؤال مفتوح دلوقتي يتخطى.", "There is no open question to skip."); return R;
+    }
     // pending question first
-    if (st.pend === "units" || !sp.units) { let u = null; const w = s.split(/\s+/).map(x => x.replace(/[^\u0600-\u06ffa-z]/g, "")); for (const x of w) for (const [k, re] of UW) if (re.test(x)) u = u || k; if (/متر/.test(s)) u = u || "m"; if (/(سم|سنتي)/.test(s)) u = "cm"; if (/(مم|ملي)/.test(s)) u = "mm"; if (!u) { R.push(L(st, "askUnits")); return R; } sp.units = u; say("تمام، الوحدة " + u + ".", "OK, units " + u + "."); st.pend = null; }
-    if (!(sp.wall > 0)) { const n = nums(s); const w = n.find(x => x.v > 0); if (has(/(سمك|حيط|جدار|wall|الطوب)/) && w || st.pend === "wall" && w) { sp.wall = r4(toUnits(w, sp.units)); st.pend = null; say("سمك الحيطة " + sp.wall + " " + sp.units + ".", "Wall thickness " + sp.wall + " " + sp.units + "."); } else { st.pend = "wall"; R.push(L(st, "askWall")); return R; } }
-    if (!(sp.text > 0)) { const n = nums(s); const w = n.find(x => x.v > 0); if (st.pend === "text" && w) { sp.text = r4(toUnits(w, sp.units)); st.pend = null; say("حجم الكتابة " + sp.text + " " + sp.units + ". قولي على الاوضة الاولى.", "Text height " + sp.text + " " + sp.units + ". Tell me the first room."); return R; } else { st.pend = "text"; R.push(L(st, "askText")); return R; } }
+    if (st.pend === "units" || !sp.units) { let u = null; const w = s.split(/\s+/).map(x => x.replace(/[^\u0600-\u06ffa-z]/g, "")); for (const x of w) for (const [k, re] of UW) if (re.test(x)) u = u || k; if (/متر/.test(s)) u = u || "m"; if (/(سم|سنتي)/.test(s)) u = "cm"; if (/(مم|ملي)/.test(s)) u = "mm"; if (!u) { R.push(L(st, "askUnits")); return R; } sp.units = u; say("تمام، الوحدة " + uw(st, u) + ".", "OK, units " + u + "."); st.pend = null; }
+    if (!(sp.wall > 0)) { const n = nums(s); const w = n.find(x => x.v > 0); if (has(/(سمك|حيط|جدار|wall|الطوب)/) && w || st.pend === "wall" && w) { sp.wall = r4(toUnits(w, sp.units)); st.pend = null; say("سمك الحيطة " + sp.wall + " " + uw(st) + ".", "Wall thickness " + sp.wall + " " + sp.units + "."); } else { if (st.pend === "wall" && String(msg0 || "").trim()) say(L(st, "badNum")); st.pend = "wall"; R.push(L(st, "askWall")); return R; } }
+    if (!(sp.text > 0) && !st.textAuto) { const n = nums(s); const w = n.find(x => x.v > 0); if (st.pend === "text" && w) { sp.text = r4(toUnits(w, sp.units)); st.pend = null; say("حجم الكتابة " + sp.text + " " + uw(st) + ". قولي على الاوضة الاولى.", "Text height " + sp.text + " " + sp.units + ". Tell me the first room."); return R; } else { if (st.pend === "text" && String(msg0 || "").trim()) say(L(st, "badNum")); st.pend = "text"; R.push(L(st, "askText")); return R; } }
     // wall / text height changes at any time
     { const n = nums(s); if (n.length === 1 && has(/(سمك|wall thickness|سمك الحيطه)/) && !has(/(باب|شباك|door|window)/)) { sp.wall = r4(toUnits(n[0], sp.units)); say("غيرت سمك الحيطة لـ " + sp.wall + ". الاوض اللي اتحطت قبل كده لسه على مكانها.", "Wall thickness is now " + sp.wall + ". Rooms already placed keep their positions."); return R; } }
     // continuing a draft
@@ -100,10 +130,10 @@ const PLANCHAT = (() => {
       else if (d.ask === "place") { applyPlacement(st, s, d); } }
     if (!d.placeTried && !d.abs) applyPlacement(st, s, d, true);
     if (d.needName) { d.ask = "name"; say("اسم الاوضة ايه؟ (صالة، مطبخ، اوضة نوم، حمام...)", "What is this room called? (living, kitchen, bedroom, bath...)"); return R; }
-    if (!(d.w > 0) || d.needD || !(d.d > 0)) { d.ask = "dims"; if (d.w > 0) say("العرض " + d.w + ". والعمق كام؟", "Width " + d.w + ". And the depth?"); else say("المقاس كام؟ اكتبه كده: 5 في 4", "What size? Write it like 5 x 4"); return R; }
+    if (!(d.w > 0) || d.needD || !(d.d > 0)) { const _was = d.ask === "dims"; d.ask = "dims"; if (d.w > 0) say("العرض " + d.w + " " + uw(st) + ". والعمق كام؟", "Width " + d.w + ". And the depth?"); else { if (_was) say(L(st, "badNum")); say("المقاس كام؟ اكتبه كده: 5 في 4", "What size? Write it like 5 x 4"); } return R; }
     if (!d.abs && d.x === undefined) { d.ask = "place"; const last = sp.rooms[sp.rooms.length - 1]; say("الاوضة دي فين؟ مثال: يمين " + last.name + " او تحت " + last.name + " او فوق او يسار. (ممكن كمان: عند 0 0)", "Where does this room go? Example: right of " + last.name + ", below, above or left. (or: at 0 0)"); return R; }
     const name = mkName(st, d.base); const room = { name, base: d.base, disp: d.disp, w: d.w, d: d.d, x: r4(d.x), y: r4(d.y), seq: (st.seq = (st.seq || 0) + 1) }; sp.rooms.push(room); st.draft = null;
-    say("تمام: " + name + " " + d.w + " في " + d.d + " عند (" + room.x + "، " + room.y + (d.auto0 ? ") — الاوضة الاولى بدأتها من نقطة الاصل" : ")") + ". عايز تزود باب او شباك او اوضة تانية؟ (او اكتب خلاص)", "Added " + name + " " + d.w + " x " + d.d + " at (" + room.x + ", " + room.y + ")" + (d.auto0 ? " (first room starts at the origin)" : "") + ". Add a door, a window, another room, or type done.");
+    say("تمام: " + name + " " + d.w + " في " + d.d + " " + uw(st) + " عند (" + room.x + "، " + room.y + (d.auto0 ? ") — الاوضة الاولى بدأتها من نقطة الاصل" : ")") + ". عايز تزود باب او شباك او اوضة تانية؟ (او اكتب خلاص)", "Added " + name + " " + d.w + " x " + d.d + " " + sp.units + " at (" + room.x + ", " + room.y + ")" + (d.auto0 ? " (first room starts at the origin)" : "") + ". Add a door, a window, another room, or type done.");
     if (/[\u0600-\u06ff]/.test(room.name)) say("ملحوظة: الاسم عربي، ممكن يظهر مقلوب في بعض البرامج.", "Note: Arabic name may display reversed in some programs.");
     return R;
   }
@@ -122,7 +152,7 @@ const PLANCHAT = (() => {
     if (!d.room && sp.rooms.length === 1) d.room = sp.rooms[0].name;
     if (d.ask === "room" && !d.room) { const nm = sp.rooms.find(r => s.includes(r.name.toLowerCase())); if (nm) d.room = nm.name; }
     const sd = sideOf(s); if (sd && !d.side) d.side = sd; if (/(شمال)\b/.test(s) && !d.side && !sd) { d.ask = "side"; say("شمال يعني فوق ولا يسار؟", "Does شمال mean top or left?"); return R; }
-    const wm = /(?:عرض|width)\s*(\d+(?:\.\d+)?|[^\s\d]+)/.exec(s), om = /(?:بعد|من الركن|من|offset|at)\s*(\d+(?:\.\d+)?)/.exec(s); const mid = /(في النص|فى النص|نص الضلع|center|middle|centre)/.test(s);
+    const wm = /(?:عرض|width)\s*(\d+(?:\.\d+)?|[^\s\d]+)/.exec(s), om = /(?:بعد|من الركن|من|offset|at)\s*(\d+(?:\.\d+)?)/.exec(s); const mid = /(في النص|فى النص|في وسط الضلع|فى وسط الضلع|وسط الضلع|في الوسط|فى الوسط|نص الضلع|center|middle|centre)/.test(s);
     const vals = n.filter(x => !/^(0)$/.test(String(x.v)) || true); let lab = {};
     if (wm) { const k = n.find(x => x.i >= wm.index && x.i <= wm.index + wm[0].length); if (k) lab.w = k; } if (om) { const k2 = n.find(x => x.i >= om.index && x.i <= om.index + om[0].length && x !== lab.w); if (k2) lab.o = k2; }
     const free = n.filter(x => x !== lab.w && x !== lab.o);
@@ -134,11 +164,11 @@ const PLANCHAT = (() => {
     if (!(d.wd > 0)) { d.ask = "wd"; say("عرض " + label + " كام؟", "Width of the " + label + "?"); return R; }
     const room = sp.rooms.find(r => r.name === d.room), len = (d.side === "S" || d.side === "N") ? room.w : room.d;
     if (d.off === undefined && d.mid) d.off = r4((len - d.wd) / 2);
-    if (d.off === undefined) { d.ask = "off"; say(label + " يبدأ بعد كام من ركن الضلع؟ (الضلع طوله " + len + "). او قول: في النص", "How far from the start of the side? (the side is " + len + " long). Or say: in the middle"); return R; }
-    if (d.off + d.wd > len + 1e-6) { d.ask = "off"; d.off = undefined; d.mid = false; say("ده طالع برا الضلع (طوله " + len + "). قولي بعد كام تاني او العرض.", "That goes past the side (" + len + " long). Give the offset again."); return R; }
+    if (d.off === undefined) { d.ask = "off"; say(label + " يبدأ بعد كام من ركن الضلع؟ (الضلع طوله " + len + " " + uw(st) + "). او قول: في وسط الضلع", "How far from the start of the side? (the side is " + len + " long). Or say: in the middle of the side"); return R; }
+    if (d.off + d.wd > len + 1e-6) { d.ask = "off"; d.off = undefined; d.mid = false; say("ده طالع برا الضلع (طوله " + len + " " + uw(st) + "). قولي بعد كام تاني او العرض.", "That goes past the side (" + len + " long). Give the offset again."); return R; }
     const o = { kind: d.kind, room: d.room, side: d.side, off: d.off, wd: d.wd, swing: d.swing || "in", hinge: d.hinge || "start", seq: (st.seq = (st.seq || 0) + 1) }; sp.openings.push(o); st.draft = null;
     const sn = { S: "تحت", N: "فوق", E: "يمين", W: "يسار" }[o.side];
-    say("تمام: " + label + " في " + o.room + " ضلع " + sn + "، بعد " + o.off + " وعرض " + o.wd + (o.kind === "door" ? "، يفتح " + (o.swing === "in" ? "لجوه" : "لبرا") + " (لو عايز عكسه قول تراجع وكرر مع «برا»)" : "") + ". كمان حاجة؟ (او خلاص)", (o.kind === "door" ? "Door" : "Window") + " in " + o.room + " side " + o.side + ", offset " + o.off + ", width " + o.wd + (o.kind === "door" ? ", opens " + (o.swing === "in" ? "inward" : "outward") + " (say undo and repeat with 'out' to flip)" : "") + ". Anything else? (or done)");
+    say("تمام: " + label + " في " + o.room + " ضلع " + sn + "، بعد " + o.off + " " + uw(st) + " وعرض " + o.wd + " " + uw(st) + (o.kind === "door" ? "، يفتح " + (o.swing === "in" ? "لجوه" : "لبرا") + " (لو عايز عكسه قول تراجع وكرر مع «برا»)" : "") + ". كمان حاجة؟ (او خلاص)", (o.kind === "door" ? "Door" : "Window") + " in " + o.room + " side " + o.side + ", offset " + o.off + ", width " + o.wd + (o.kind === "door" ? ", opens " + (o.swing === "in" ? "inward" : "outward") + " (say undo and repeat with 'out' to flip)" : "") + ". Anything else? (or done)");
     return R;
   }
   function finish(st, R) {
@@ -147,7 +177,13 @@ const PLANCHAT = (() => {
        sizes match the drawing he is working in. Default when the drawing carries no scale: 2.5 mm printed at 1:1000. */
     try { st.setup = st.setup || (typeof drawingSetup === "function" ? drawingSetup() : null); } catch (e) { st.setup = null; }
     if (st.setup) { const su = st.setup;
-      if (!sp.units && su.units) { sp.units = su.units; say("خدت الوحدة من الرسمة: " + su.units + ".", "Units from the drawing: " + su.units + "."); }
+      if (!sp.units && su.units) { sp.units = su.units; say("خدت الوحدة من الرسمة: " + uw(st, su.units) + ".", "Units from the drawing: " + su.units + "."); }
+      /* 0.31.379: a text height nobody typed comes from the plan's own size - the short side / 16, the app's own
+         example (25 cm on a 5 by 4 m room) - so the label stays the same fraction of the drawing at any scale. */
+      if (!(sp.text > 0) && sp.rooms.length) { const xs = sp.rooms.map(r => [r.x, r.x + r.w]), ys = sp.rooms.map(r => [r.y, r.y + r.d]);
+        const w0 = Math.max(...xs.map(a => a[1])) - Math.min(...xs.map(a => a[0])), d0 = Math.max(...ys.map(a => a[1])) - Math.min(...ys.map(a => a[0]));
+        const sh = Math.min(w0, d0); if (sh > 0) { const v = sh / 16, m2 = Math.pow(10, Math.floor(Math.log10(v)) - 1); sp.text = r4(Math.round(v / m2) * m2); st.textAuto = true;
+          say("حجم الكتابة " + sp.text + " " + uw(st) + " (مفترضة، من مقاس الرسمة: الضلع الاصغر " + r4(sh) + " " + uw(st) + " ÷ 16).", "Text height " + sp.text + " " + sp.units + " (assumed, from the plan: short side " + r4(sh) + " / 16)."); } }
       if (!(sp.text > 0) && su.text > 0) { sp.text = r4(su.text); say("حجم الكتابة من " + (su.textFrom.indexOf("assumed") === 0 ? "الافتراض 1:1000" : "إعداد الرسمة") + ": " + r4(su.text) + ".", "Text height from " + su.textFrom + ": " + r4(su.text) + "."); }
       if (!(sp.wall > 0) && su.wall > 0) sp.wall = r4(su.wall); }
     if (!sp.units || !(sp.wall > 0) || !(sp.text > 0) || !sp.rooms.length) { say("لسه ناقص: " + [!sp.units && "الوحدة", !(sp.wall > 0) && "سمك الحيطة", !(sp.text > 0) && "حجم الكتابة", !sp.rooms.length && "اوضة واحدة على الاقل"].filter(Boolean).join("، ") + ".", "Still missing: " + [!sp.units && "units", !(sp.wall > 0) && "wall thickness", !(sp.text > 0) && "text height", !sp.rooms.length && "at least one room"].filter(Boolean).join(", ") + "."); return R; }
@@ -155,10 +191,10 @@ const PLANCHAT = (() => {
     if (P.errors.length) { say("فيه مشكلة في المقاسات:", "There is a problem with the sizes:"); P.errors.forEach(e => R.push("- " + e)); say("صلحها (امسح اوضة او غيّر مكانها) وقول خلاص تاني.", "Fix it (delete a room or move it) and say done again."); return R; }
     const out = PLANGEN.toLisp(P, "app"); const ifcR = PLANGEN.toIfc(P); st.ready = { ifc: ifcR.ifc, ifcStats: ifcR.stats, ifcConfirmed: !!st.hdone, hAssumed: Object.keys(P.cfg.hAssumed || {}), dsl, lsp: out.lsp, lspAutocad: PLANGEN.toLisp(P, "autocad").lsp, lspApp: PLANGEN.toLisp(P, "app", true).lsp, ents: out.ents, bbox: out.bbox, warnings: P.warnings };
     R.push(summary(st)); P.warnings.forEach(w => R.push("! " + w)); ((out && out.warnings) || []).forEach(w => R.push("! " + w)); if (P.cfg && P.cfg.assumed) { const A = Object.keys(P.cfg.assumed); if (A.length) R.push((st.lang === "ar" ? "قيم مأخوذة من الرسمة (تقدر تغيرها): " : "Values taken from the drawing (you can change them): ") + A.join(", ")); }
-    say("الملف جاهز: " + out.ents.length + " عنصر على 6 طبقات. دوس «شغل» وهيترسم.", "File ready: " + out.ents.length + " objects on 6 layers. Tap Run to draw it.");
+    say("الملف جاهز: " + out.ents.length + " عنصر على 6 طبقات. دوس «" + RUNLABEL.ar + "» وهيترسم.", "File ready: " + out.ents.length + " objects on 6 layers. Tap " + RUNLABEL.en + " to draw it.");
     if (!st.hdone) say("لو عايزه في Revit اكتب «ريفت» وهسألك عن الارتفاعات وبعدين تحفظ ملف IFC.", "For Revit, type Revit: I will ask for the heights and then you can save an IFC file.");
     return R;
   }
-  return { newState, step, toDsl, nums, norm };
+  return { newState, step, toDsl, nums, norm, setRunLabel };
 })();
 if (typeof module !== "undefined") { module.exports = PLANCHAT; global.PLANGEN = global.PLANGEN || require("./plangen.js"); }

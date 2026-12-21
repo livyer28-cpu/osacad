@@ -16,19 +16,19 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
  await send("Page.enable");
  await send("Emulation.setDeviceMetricsOverride", { width: 412, height: 860, deviceScaleFactor: 2, mobile: true });
  await send("Page.navigate", { url: URL }); await sleep(800);
- await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))"); await send("Page.navigate", { url: URL }); await sleep(800); await E('setLang("en")');
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.setItem('bldgen_joy','0')"); await send("Page.navigate", { url: URL }); await sleep(800); await E('setLang("en")');
  await E("APP.view().s=20;APP.view().ox=100;APP.view().oy=600;APP.doc.cmd('CIRCLE 10,10 4');APP.draw();1");
  const match = async () => E("(()=>{const r=cv.getBoundingClientRect();return Math.abs(cv.width-Math.round(r.width*devicePixelRatio))<=1&&Math.abs(cv.height-Math.round(r.height*devicePixelRatio))<=1})()");
  ok("backing matches CSS box at startup", (await match()) === true);
- // layout change WITHOUT a window resize event: make the message bar much taller, the canvas CSS box shrinks
+ // layout change WITHOUT a window resize event: shrink the full-screen canvas explicitly (the message bar now floats above it)
  const h0 = await E("cv.height");
- await E("document.getElementById('msg').style.minHeight='200px';1");
+ await E("cv.style.height='650px';1");
  await sleep(120);
  const staleMid = await E("(()=>{const r=cv.getBoundingClientRect();return Math.abs(cv.height-Math.round(r.height*devicePixelRatio))>1})()");
  await sleep(500);
  ok("CSS box change made the backing stale before the observer ran (sanity): " + staleMid, true); // informational
  ok("app self-heals after the CSS box shrank (no window resize fired)", (await match()) === true && (await E("cv.height")) !== h0);
- await E("document.getElementById('msg').style.minHeight='';1"); await sleep(500);
+ await E("cv.style.height='';1"); await sleep(500);
  ok("app self-heals after the CSS box grew back", (await match()) === true && (await E("cv.height")) === h0);
  // marker invariant: finger on the circle centre -> centre snap mark exactly on the centre
  const RT = await E("(()=>{const r=document.getElementById('cv').getBoundingClientRect();return [r.left,r.top]})()");
@@ -51,7 +51,7 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
  const RT2 = await E("(()=>{const r=document.getElementById('cv').getBoundingClientRect();return [r.left,r.top]})()");
  const touch2 = async (type, x, y) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + RT2[0], y: y + RT2[1], id: 1 }] });
  await touch2("touchStart", 300, 400); await sleep(400); // loupe open, held
- await E("document.getElementById('msg').style.minHeight='200px';1"); // CSS box shrinks, no observer to notice
+ await E("cv.style.height='650px';1"); // CSS box shrinks, no observer to notice
  await touch2("touchMove", 302, 400); await sleep(250); // next loupe frame must heal and redraw
  const ring2 = await E(`(()=>{const d=devicePixelRatio,im=cx.getImageData(0,0,cv.width,cv.height),W=cv.width;let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let y=0;y<cv.height;y+=2)for(let x=0;x<cv.width;x+=2){const i=(y*W+x)*4;if(im.data[i+1]>200&&im.data[i]<120&&im.data[i+2]<120){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}return x1<0?null:[(x1-x0)/d,(y1-y0)/d]})()`);
  ok("without ResizeObserver, ring stays circular while held open: " + JSON.stringify(ring2), ring2 && Math.abs(ring2[0] - ring2[1]) <= 4 && ring2[0] > 100);

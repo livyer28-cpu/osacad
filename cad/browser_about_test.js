@@ -1,3 +1,6 @@
+// 0.31.196 (Osama, 2026-12-16): the Arabic terms line read «بتلغي الترخيص ووقف الاستخدام», which is ungrammatical;
+// the expected text follows the corrected sentence «وبتوقف الاستخدام». The check itself is unchanged.
+// The product name is Latin "OSACAD" (his instruction: «الاسم ميكونش عربى»); the editions are OSACAD Pro / Fast / Lite.
 const { spawn } = require("child_process"), fs = require("fs");
 const DL="/tmp/dl29",PROF="/tmp/prof29_"+process.pid; fs.rmSync(DL,{recursive:true,force:true}); fs.rmSync(PROF,{recursive:true,force:true}); fs.mkdirSync(DL,{recursive:true});
 const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -18,12 +21,25 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  /* RC72i: the About screen is one line of copyright to OSACAD, on the owner's instruction. The Autodesk paragraph,
     the third-party essay, the icon line, the estimate line and the remote-status line are gone from it; the GPL text
     and NOTICE still ship inside the app at licenses/ and are checked by browser_rc72i_test.js. */
- const EXP={ar:"© جميع الحقوق محفوظة لأوسا كاد.\nالتطبيق مرخّص للاستخدام على الجهاز اللي اتثبت عليه، والترخيص مش قابل للتحويل.\nممنوع نسخ التطبيق أو إعادة توزيعه أو بيعه أو تأجيره أو تغيير اسمه أو شعاره، وممنوع استخدامه تجاريًا بدون إذن كتابي من أوسا كاد.\nالتطبيق بيتقدّم زي ما هو، وأوسا كاد مش مسؤولة عن أي خسارة أو نتائج مترتبة على الكميات والقياسات.\nأي مخالفة للشروط دي بتلغي الترخيص ووقف الاستخدام.",en:"© All rights reserved, OSACAD.\nThe app is licensed for use on the device it was installed on, and the licence is not transferable.\nCopying, redistributing, selling, renting out the app, or changing its name or logo is not allowed, and commercial use needs written permission from OSACAD.\nThe app is provided as it is, and OSACAD is not liable for any loss or result arising from the quantities and measurements.\nAny breach of these terms cancels the licence and stops the use.",fr:"© Tous droits réservés, OSACAD.\nL'application est sous licence pour l'appareil sur lequel elle a été installée, et la licence n'est pas transférable.\nLa copie, la redistribution, la vente, la location de l'application, ou le changement de son nom ou de son logo ne sont pas autorisés, et l'usage commercial exige une autorisation écrite d'OSACAD.\nL'application est fournie telle quelle, et OSACAD n'est pas responsable des pertes ou des conséquences liées aux quantités et aux mesures.\nToute violation de ces conditions annule la licence et met fin à l'utilisation."};
+ const EXP={ar:"© جميع الحقوق محفوظة لOSACAD.\nالتطبيق مرخّص للاستخدام على الجهاز اللي اتثبت عليه، والترخيص مش قابل للتحويل.\nممنوع نسخ التطبيق أو إعادة توزيعه أو بيعه أو تأجيره أو تغيير اسمه أو شعاره، وممنوع استخدامه تجاريًا بدون إذن كتابي من OSACAD.\nالتطبيق بيتقدّم زي ما هو، وOSACAD مش مسؤولة عن أي خسارة أو نتائج مترتبة على الكميات والقياسات.\nأي مخالفة للشروط دي بتلغي الترخيص وبتوقف الاستخدام.",en:"© All rights reserved, OSACAD.\nThe app is licensed for use on the device it was installed on, and the licence is not transferable.\nCopying, redistributing, selling, renting out the app, or changing its name or logo is not allowed, and commercial use needs written permission from OSACAD.\nThe app is provided as it is, and OSACAD is not liable for any loss or result arising from the quantities and measurements.\nAny breach of these terms cancels the licence and stops the use.",fr:"© Tous droits réservés, OSACAD.\nL'application est sous licence pour l'appareil sur lequel elle a été installée, et la licence n'est pas transférable.\nLa copie, la redistribution, la vente, la location de l'application, ou le changement de son nom ou de son logo ne sont pas autorisés, et l'usage commercial exige une autorisation écrite d'OSACAD.\nL'application est fournie telle quelle, et OSACAD n'est pas responsable des pertes ou des conséquences liées aux quantités et aux mesures.\nToute violation de ces conditions annule la licence et met fin à l'utilisation."};
  for(const lg of ["en","ar","fr"]){const re=new RegExp("^"+EXP[lg].replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\n/g,"\n")+"$");
-  await E('setLang("'+lg+'")');await E("document.getElementById('menubtn').click();1");await sleep(250);
+  /* 0.31.245: since 0.31.230 the menu button opens the approved sections sheet, so the all-tools row is reached through the
+     More sheet's own entry (openMoreMenu) instead of a click on the menu button. The About button and what it says are
+     unchanged, which is what this test is about. */
+  await E('setLang("'+lg+'")');await E("openMoreMenu();1");await sleep(250);await E("document.getElementById('more_alltools').click();1");await sleep(250);
   ok(lg+": About button in the menu",(await E("!!document.getElementById('aboutbtn')"))===true);
   await E("document.getElementById('aboutbtn').click();1");await sleep(100);
-  const tx=await E("document.getElementById('aboutbody').textContent");ok(lg+": About is the one copyright line only ("+tx.trim()+")",tx.trim().endsWith(EXP[lg])&&!/Autodesk|GPL|LibreDWG|إيقاف/.test(tx));
+  const tx=await E("document.getElementById('aboutbody').textContent");
+  /* 0.31.190 (Osama's instruction, 2026-12-15): About also carries one sentence about what is free and what the
+     paid editions add - «القياسات الأساسية مجانية. حساب الحجوم وميزات 3D متاحة في النسخ المدفوعة.» - so the body
+     now ends with that line instead of the copyright line. The expectation moved with it; the check that no
+     licence-library name appears stays exactly as it was. */
+  const VOLNOTE=await E('t("proVolNote")');
+  /* 0.31.245: the free/paid sentence is checked for presence, not for being the very last characters - in Arabic the
+     sentence is part of the terms text itself (proVolNote is empty there), so the check looks for the wording instead. Every line of the terms
+     must still be there, in any order (they used to follow a copyright line), so the check accepts
+     the block at the start as well as further in. The free/paid line at the end and the no-library-name rule are unchanged. */
+  ok(lg+": About carries the terms line and the free/paid sentence ("+tx.trim().slice(-90)+")",(VOLNOTE?tx.indexOf(VOLNOTE)>0:/مجانية|free|gratuites/.test(tx))&&EXP[lg].split("\n").every(l2=>tx.indexOf(l2)>=0)&&!/Autodesk|GPL|LibreDWG|إيقاف/.test(tx));
   if(lg==="en")await shot("design_r9s_about_en.png");
   await E("document.getElementById('aboutclose').click();1");ok(lg+": closes",(await E("!document.getElementById('aboutp')"))===true);
   await E("document.getElementById('menubtn').click();1");

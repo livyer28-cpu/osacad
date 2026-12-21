@@ -10,9 +10,9 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await send("Page.enable");await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:DL});
  await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
- const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
+ const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);console.log((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
  await send("Page.navigate",{url:URL});await sleep(1000);
- await ev("localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");
+ await ev("localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await ev("localStorage.setItem('osacad_coach_v1','1')");
  await send("Page.navigate",{url:URL});await sleep(1000);
  const mouse=async(t,x,y,extra={})=>send("Input.dispatchMouseEvent",Object.assign({type:t,x,y,button:"left",clickCount:1,pointerType:"mouse"},extra));
  const click=async(x,y)=>{await mouse("mousePressed",x,y);await mouse("mouseReleased",x,y)};
@@ -75,7 +75,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await ev('(()=>{const s=document.getElementById("layersel");s.value="WALLS";s.dispatchEvent(new Event("change"))})()'); ok("layer select sets current layer",(await ev("APP.doc.cur"))==="WALLS");
  await ev('APP.setTool("SELECT")'); await ev("APP.fit()");
  // save DXF download
- await ev("APP.saveDXF(false)");await sleep(700);const f=fs.readdirSync(DL).filter(x=>x.endsWith(".dxf"));ok("DXF saved",f.length===1);
+ await ev("APP.saveDXF(false)");await sleep(300);await ev("(()=>{const b=[...document.querySelectorAll('#wiz button')];if(b.length)b[0].click();return 1})()");await sleep(1200);/* the pre-save check now runs before anything is written, so the report sheet comes first and its save button is the one that writes */await ev("(()=>{const b=document.getElementById('chk_save');if(b)b.click();return 1})()");await sleep(700);const f=fs.readdirSync(DL).filter(x=>x.endsWith(".dxf"));ok("DXF saved",f.length===1);
  if(f.length)fs.copyFileSync(DL+"/"+f[0],"/tmp/ui_saved.dxf");
  await shot("cad_ui_drawing.png");
  // building load
@@ -85,7 +85,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("fit: whole extents incl. text inside canvas "+JSON.stringify(bb),bb.x0>=0&&bb.y0>=0&&bb.x1<=bb.w&&bb.y1<=bb.h);
  const bvb=JSON.parse(await ev("JSON.stringify(visBand())"));ok("fit: content centred in the band the bars leave free "+JSON.stringify(bb)+" band "+JSON.stringify(bvb),Math.abs(bb.x0-(bb.w-bb.x1))<2&&Math.abs((bb.y0-bvb[0])-(bvb[1]-bb.y1))<2);
  ok("canvas text direction ltr",(await ev("document.getElementById('cv').getContext('2d').direction"))==="ltr");
- ok("autosave written",(await ev("!!localStorage.getItem('bldgen_cad')")));
+ ok("autosave written",(await ev("(async function(){ try{ var db=await new Promise(function(ok,no){var r=indexedDB.open('osacad',1); r.onupgradeneeded=function(){r.result.createObjectStore('auto')}; r.onsuccess=function(){ok(r.result)}; r.onerror=function(){no(r.error)}}); var v=await new Promise(function(ok,no){var q=db.transaction('auto').objectStore('auto').get('bldgen_cad'); q.onsuccess=function(){ok(q.result)}; q.onerror=function(){no(q.error)}}); db.close(); return !!(v&&String(v).length>10); }catch(e){ return false; } })()")));
  // autosave reload: modify, reload page, state restored
  await ev('document.getElementById("cmd").value="CIRCLE 1,1 0.5";document.getElementById("run").click()');const nBefore=await ev("APP.doc.ents.length");
  await send("Page.navigate",{url:URL});await sleep(1000);
@@ -105,7 +105,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  const e2=await ev("APP.doc.line([0,5],[2,5])"), w2=await ev("APP.doc.line([6,3],[6,8])"); await ev("APP.sel.clear();APP.sel.add("+w2+");APP.draw()");
  await ev('APP.setTool("EXTEND")'); await tapW(1.8,5);
  ok("EXTEND tool reached boundary x=6",Math.abs(await ev("APP.doc.get("+e2+").b[0]")-6)<1e-6);
- await ev('APP.ACT.boq()'); ok("BOQ message shown",(await ev("document.getElementById('msg').textContent")).length>10&&(await ev("window.lastBOQ")).includes("layer,hidden,line_len"));
+ await ev('APP.boqSimple()'); ok("BOQ message shown",(await ev("document.getElementById('msg').textContent")).length>10&&(await ev("window.lastBOQ")).includes("layer,hidden,line_len"));
  // ---- WINDOW / DIM / HATCH touch tools ----
  await ev('APP.doc.undoS=[];APP.doc.ents=[];APP.sel.clear();APP.draw()'); await ev("Object.assign(APP.view(),{s:30,ox:60,oy:560});APP.draw()");
  await ev("APP.doc.line([1,1],[3,1]);APP.doc.line([8,1],[9,1]);APP.draw()");
@@ -115,6 +115,15 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("DIM tool added 6 exploded entities with text 4",(await ev("APP.doc.ents.length"))===nd+6&&(await ev("APP.doc.ents[APP.doc.ents.length-1].s"))==="4");
  await ev('APP.setTool("HATCH")'); await tapW(1,8);await tapW(4,8);await tapW(4,10); await ev('APP.ACT.close()');
  ok("HATCH tool made a HATCH with 3 pts",(await ev("APP.doc.ents[APP.doc.ents.length-1].t"))==="HATCH"&&(await ev("APP.doc.ents[APP.doc.ents.length-1].pts.length"))===3);
+ // 0.31.197 (Osama, 2026-12-16): the bottom button cancels and the keyboard Enter ends the tool, but both used to
+ // report «تم إنهاء الأداة». Each path has its own sentence now, so the check looks at the status line after each.
+ await ev('APP.doc.ents=[];APP.sel.clear();APP.setTool("LINE");APP.draw()');
+ await ev('cancelToolAction()'); await sleep(200);
+ const cmsg=String(await ev('document.getElementById("msg").textContent'));
+ ok("the cancel button says the tool was cancelled ("+cmsg.slice(0,40)+")",/تم إلغاء الأداة/.test(cmsg));
+ await ev('APP.setTool("LINE")'); await ev('enterAction()'); await sleep(200);
+ const emsg=String(await ev('document.getElementById("msg").textContent'));
+ ok("the Enter action still says the tool ended ("+emsg.slice(0,40)+")",/تم إنهاء الأداة/.test(emsg));
  await shot("osacad_ui_wdh.png");
  await ev("1");console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
 })();

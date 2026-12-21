@@ -62,7 +62,7 @@ ok("no pro/licence/tier gate words in edition code",!/edGet[\s\S]{0,2500}(licen[
 await go("?edition=full");await E('setLang("ar");1');
 ok("Arabic dock labels exist",await E('["مهنتي","هندسة"].every(x=>document.getElementById("dock").textContent.includes(x))'));
 ok("full edition rail (vertical since RC56) on a 412 px phone and the last button (More) can be reached",await E('(function(){window.railAutoHide&&window.railAutoHide(false);const d=document.getElementById("dock");const m=d.querySelector("[data-dk=more]");m.scrollIntoView();const r=m.getBoundingClientRect();return d.scrollHeight>=d.clientHeight&&r.top>=-1&&r.bottom<=window.innerHeight+1&&r.left>=-1&&r.right<=window.innerWidth+1})()'));
-ok("dialog Back button has a real label",await(async()=>{await E('ACT.edition();1');await sleep(100);const x=await E('document.getElementById("ed_close").textContent');await E('document.getElementById("ed_close").click();1');return x==="Back"||x==="رجوع"})());
+ok("dialog close button has a real label",await(async()=>{await E('ACT.edition();1');await sleep(100);const x=await E('document.getElementById("ed_close").textContent');await E('document.getElementById("ed_close").click();1');return x==="Close"||x==="إغلاق"||x==="Fermer"})());   /* 0.31.232: a dialog closes with «إغلاق», per the wording decision */
 
 // startup text must not say "DXF only" now that DWG opens (read-only, partial)
 for(const L of ["ar","en","fr"]){await E('setLang("'+L+'");1');const r=await E('t("ready")');ok("startup text ("+L+") states DWG is partial/read-only and not DXF only",/DWG/.test(r)&&!/DXF (only|فقط|seulement)/.test(r))}

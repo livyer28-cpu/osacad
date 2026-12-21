@@ -12,9 +12,9 @@ let FAILS = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); 
  const E = async e => { const r = (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) return "EXC:" + JSON.stringify(r.exceptionDetails.exception && r.exceptionDetails.exception.description); return r.result.value };
  await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 411, height: 836, deviceScaleFactor: 2, mobile: true });
  await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__NOSIGN=1;" });
- await send("Page.navigate", { url: URL }); await sleep(900);
+ await send("Page.navigate", { url: URL }); await sleep(900); await E("window.__lispPickAll=1;1");
  await E("localStorage.clear();localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));1");
- await send("Page.navigate", { url: URL }); await sleep(1000);
+ await send("Page.navigate", { url: URL }); await sleep(1000); await E("window.__lispPickAll=1;1");
  await E("__lz('engine');1");
  // a LISP chips row like the phone had: LISP button + a command chip
  const setup = "say('Ready. Pick a tool from the top or type a command. Trial: saving DXF, and DWG for reading.');const c=document.getElementById('lispchips');c.innerHTML='';const rw=document.createElement('div');rw.className='lcrow';c.appendChild(rw);for(const n of ['LISP','\\u25B6 STAKEEXPORT']){const b=document.createElement('button');b.textContent=n;rw.appendChild(b)};1";

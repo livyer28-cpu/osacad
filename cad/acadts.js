@@ -128,13 +128,26 @@ const OSAACADTS = (function () {
         const E = edges[0];
         const vs = Array.isArray(E.vertices) ? E.vertices : null;
         const bl = E.bulges;
-        if (!vs || vs.length < 3) return { why: "boundary polyline is empty" };
+        if (!vs || vs.length < 3) return { skip: true };   /* 0.31.365: an empty boundary is nothing to draw, not a fault to report */
         const verts = vs.map(function (v, k) { const p = pt(v); return p ? { x: p.x, y: p.y, bulge: bl && num(bl[k]) != null ? num(bl[k]) : 0 } : null; });
         if (verts.some(function (x) { return !x; })) return { why: "boundary polyline with bad coordinates" };
         out.push({ boundaryPathTypeFlag: (flags | 2), vertices: verts, isClosed: E.isClosed !== false });
         continue;
       }
-      return { why: "boundary has arc, ellipse or spline edges (only straight edges and polylines are carried)" };
+      /* 0.31.361: arc, ellipse and spline edges are carried through with the field names the decoder really uses,
+         so the importer can flatten them at a recorded tolerance. The names were read off a DWG written by
+         libredwg's dwgwrite from an ezdxf DXF (tools/fixtures/curved_hatch.dwg). */
+      const em = edges.map(function (q) {
+        if (!q) return null; const k = q.type;
+        if (k === 1) { const a = xy(q.start), b = xy(q.end); return a && b ? { type: 1, start: a, end: b } : null; }
+        if (k === 2) { const c = xy(q.center); return c && num(q.radius) != null && num(q.startAngle) != null && num(q.endAngle) != null ? { type: 2, center: c, radius: num(q.radius), startAngle: num(q.startAngle), endAngle: num(q.endAngle), counterClockWise: q.counterClockWise !== false } : null; }
+        if (k === 3) { const c = xy(q.center), m = xy(q.majorAxisEndPoint); return c && m && num(q.minorToMajorRatio) != null && num(q.startAngle) != null && num(q.endAngle) != null ? { type: 3, center: c, majorAxisEndPoint: m, minorToMajorRatio: num(q.minorToMajorRatio), startAngle: num(q.startAngle), endAngle: num(q.endAngle), counterClockWise: q.counterClockWise !== false } : null; }
+        if (k === 4) { const F = (q.fitPoints || []).map(xy).filter(Boolean); return F.length >= 2 ? { type: 4, fitPoints: F, degree: num(q.degree) } : null; }
+        return null;
+      });
+      if (em.some(function (x) { return !x; })) return { why: "boundary has arc, ellipse or spline edges that could not be read" };
+      out.push({ boundaryPathTypeFlag: flags, edges: em, numberOfEdges: em.length });
+      continue;
     }
     return { paths: out };
   }
@@ -210,7 +223,9 @@ const OSAACADTS = (function () {
         return r;
       }
       case "Point": {
-        const p = pt(e.position);
+        /* acad-ts keeps a POINT's coordinates in `location`, not in `position`: reading the wrong name is
+           what refused every POINT in the owner's file as «bad coordinates», 21 of them inside *D blocks. */
+        const p = pt(e.location || e.position);
         if (!p) return { why: "bad coordinates" };
         const r = base(e, "POINT"); r.position = p;
         const th = num(e.thickness); if (th != null) r.thickness = th;
@@ -289,12 +304,20 @@ const OSAACADTS = (function () {
         return r;
       }
       case "Hatch": {
-        if (e.gradientColor && e.isSolid !== true) return { why: "gradient fill" };
-        if (e.isSolid !== true) return { why: "pattern fill, only solid fill is carried" };
-        const H = hatchPaths(e.paths);
+        /* 0.31.365 (his file): a gradient fill is carried as a solid fill in its dominant colour and the report says so.
+           Dropping it left a hole exactly where the fill makes a piles plan read as a drawing - 298 of them in his file,
+           114 on the main plan block alone. A pattern fill is still not carried: that is a real texture we cannot draw. */
+        const grad = e.gradientColor && e.isSolid !== true;
+        if (e.isSolid !== true && !grad) return { why: "pattern fill, only solid fill is carried" };
+        /* a gradient hatch in a real file does not always carry the same boundary member a solid one does */
+        const pathsIn = e.paths != null ? e.paths : (e.boundaryPaths != null ? e.boundaryPaths : []);
+        const H = hatchPaths(pathsIn);
+        if (H.skip) return { skip: true };
         if (H.why) return { why: H.why };
+        if (!H.paths || !H.paths.length) return { skip: true };
         const r = base(e, "HATCH");
         r.solidFill = 1; r.gradientFlag = 0;
+        if (grad) { r.gradientToSolid = 1; const g = e.gradientColor; const c = g && (g.color != null ? g.color : (g.index != null ? g.index : null)); if (typeof c === "number") r.colorIndex = c; }
         r.boundaryPaths = H.paths; r.numberOfBoundaryPaths = H.paths.length;
         const el = num(e.elevation); if (el != null) r.elevation = el;
         r.associativity = e.isAssociative === true ? 1 : 0;
@@ -323,6 +346,7 @@ const OSAACADTS = (function () {
       const out = [];
       list.forEach(function (e) {
         const r = mapEntity(e);
+        if (r && r.skip) { stats.skipped = (stats.skipped || 0) + 1; return; }
         if (r && r.unmapped) {
           const k = where ? where + ":" + r.unmapped : r.unmapped;
           unmapped[k] = (unmapped[k] || 0) + 1;
@@ -417,7 +441,10 @@ const OSAACADTS = (function () {
         DIMSTYLE: { entries: dimStyles },
         STYLE: { entries: styleEntries }
       },
-      unmapped: unmapped,
+      /* 0.31.365: the census keys every model-space entry twice - once under *Model_Space and once bare - and that
+         doubling is what made his not-carried list show two rows for the same 353 hatches and what made the banner's
+         total 467 higher than the truth. One entry per thing. */
+      unmapped: (function (u) { const out = {}; Object.keys(u).forEach(function (k) { const bare = k.replace(/^\*Model_Space:/i, ""); if (bare !== k && u[bare] != null) { out[bare] = u[bare]; return; } out[k] = u[k]; }); return out; })(unmapped),
       stats: stats
     };
   }

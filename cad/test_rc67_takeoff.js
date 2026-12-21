@@ -24,8 +24,13 @@ const cm = new C.Doc(); cm.layer("S", 5); cm.add({ t: "PLINE", pts: [[0, 0], [40
 const Tc = C.takeoff(cm, { unit: "cm" }); const c2 = C.takeoffCalc(Tc.rows[Tc.rows.findIndex(r => r.key === "S")], { cls: "concrete", thk: "150" }, 0.01);
 ok("unit cm: 400x300 cm is 12 m2, thickness 150 mm gives 1.8 m3", near(c2.items[0].v, 12) && near(c2.items[1].v, 1.8));
 const c3 = C.takeoffCalc(R("SLAB"), { cls: "formwork", h: "3000" }, 1); ok("formwork: perimeter 14 m x 3 m = 42 m2", near(c3.items[1].v, 42) && c3.items[1].u === "m2");
-const c4 = C.takeoffCalc(R("WALLS"), { cls: "rebar", d: "16", n: "4", div: "162" }, 1); ok("rebar: 5 m x 4 bars = 20 m, weight 16^2/162 x 20 = 31.6049 kg", near(c4.items[0].v, 20) && near(c4.items[1].v, 256 / 162 * 20, 1e-3) && c4.items[1].u === "kg");
-ok("rebar with another typed divisor 160 gives 16^2/160 x 20 = 32 kg", near(C.takeoffCalc(R("WALLS"), { cls: "rebar", d: "16", n: "4", div: "160" }, 1).items[1].v, 32));
+/* 0.31.275: the arc on this layer is a length too. It used to be dropped, so the bars came out short:
+   (5 m of line + pi m of arc) x 4 bars = 32.5664 m, and 16^2/162 x that = 51.4647 kg. */
+/* 0.31.275: the ARC on this layer (r=10, 0..90 = 15.708 m) is a length like any other. It used to be dropped,
+   so the bars came out short: (5 m of line + 15.708 m of arc) x 4 bars = 82.832 m, 16^2/162 x that = 130.895 kg. */
+const c4 = C.takeoffCalc(R("WALLS"), { cls: "rebar", d: "16", n: "4", div: "162" }, 1); const L4 = 5 + 10 * Math.PI / 2;
+ok("rebar: (5 m line + 15.708 m arc) x 4 bars = 82.832 m, weight 16^2/162 x that = 130.895 kg", near(c4.items[0].v, L4 * 4, 1e-3) && near(c4.items[1].v, 256 / 162 * L4 * 4, 1e-3) && c4.items[1].u === "kg");
+ok("rebar with another typed divisor 160 gives 16^2/160 x 82.832 = 132.531 kg", near(C.takeoffCalc(R("WALLS"), { cls: "rebar", d: "16", n: "4", div: "160" }, 1).items[1].v, 256 / 160 * (5 + 10 * Math.PI / 2) * 4, 1e-3));
 ok("missing inputs are named and nothing is computed", C.takeoffCalc(R("SLAB"), { cls: "concrete" }, 1).blocked.some(x => /thickness/.test(x)) && C.takeoffCalc(R("SLAB"), { cls: "concrete" }, 1).items.length === 0 && C.takeoffCalc(R("WALLS"), { cls: "rebar", d: "16" }, 1).blocked.length === 2);
 ok("no class: blocked, not defaulted", C.takeoffCalc(R("SLAB"), {}, 1).blocked[0] === "no class chosen");
 ok("a block row cannot take a concrete rule", C.takeoffCalc(doorRow, { cls: "concrete", thk: "100" }, 1).blocked.length === 1);
@@ -42,15 +47,16 @@ wb=openpyxl.load_workbook('/tmp/rc67_takeoff.xlsx'); ws=wb['Takeoff']; h=[c.valu
 rows={r[1].value:r for r in ws.iter_rows(min_row=2)}
 s=rows['SLAB']; w=rows['WALLS']
 print('SHEETS',','.join(wb.sheetnames)); print('HEAD0',h[0],ws['A1'].font.b)
-print('SLAB',s[2].value,s[3].value,round(s[13].value,4),s[14].value,round(s[15].value,4),s[16].value,s[17].value)
-print('WALLS',w[2].value,w[3].value,round(w[13].value,4),w[14].value,round(w[15].value,4),w[16].value)
-print('ESC',[k for k in rows if '&' in str(k)][0]); e=rows['=1+1']; print('FORM',e[1].data_type,repr(e[1].value),e[17].value)
+# 0.31.275: two columns (Holes, Holes area) and an All-results column were added, so the result cells moved.
+print('SLAB',s[2].value,s[3].value,round(s[15].value,4),s[16].value,round(s[17].value,4),s[18].value,s[20].value)
+print('WALLS',w[2].value,w[3].value,round(w[15].value,4),w[16].value,round(w[17].value,4),w[18].value)
+print('ESC',[k for k in rows if '&' in str(k)][0]); e=rows['=1+1']; print('FORM',e[1].data_type,repr(e[1].value),e[20].value)
 print('NOTES',wb['Notes']['A1'].value)
 `; fs.writeFileSync("/tmp/rc67_chk.py", py);
 let out = ""; try { out = cp.execSync("python3 /tmp/rc67_chk.py", { encoding: "utf8" }); } catch (e) { out = "ERR " + e.message; }
 ok("xlsx opens in openpyxl with sheets Takeoff, Inputs, Notes", /SHEETS Takeoff,Inputs,Notes/.test(out)); ok("header row is bold", /HEAD0 Kind True/.test(out));
 const m = /SLAB concrete you (\S+) m2 (\S+) m3 (\S+)/.exec(out); ok("xlsx SLAB row holds the numbers: 24.5664 m2, 4.9133 m3, ok", m && near(+m[1], 24.5664, 1e-3) && near(+m[2], 4.9133, 1e-3) && m[3] === "ok");
-const m2 = /WALLS rebar rule (\S+) m (\S+) kg/.exec(out); ok("xlsx WALLS row: 20 m and 31.6049 kg, set by rule", m2 && near(+m2[1], 20) && near(+m2[2], 31.6049, 1e-3));
+const m2 = /WALLS rebar rule (\S+) m (\S+) kg/.exec(out); ok("xlsx WALLS row: 82.832 m and 130.895 kg, set by rule, arc included", m2 && near(+m2[1], (5 + 10 * Math.PI / 2) * 4, 1e-3) && near(+m2[2], 256 / 162 * (5 + 10 * Math.PI / 2) * 4, 1e-3));
 ok("xml special characters in a layer name survive", /ESC A&B<"x">/.test(out)); ok("a layer named =1+1 is stored as text, not a formula, and flagged for review", /FORM s '=1\+1' NEEDS REVIEW/.test(out));
 ok("Notes sheet carries the engineer-must-check wording", /NOTES Notes/.test(out));
 let lo = "SKIP"; try { fs.rmSync("/tmp/rc67_lo", { recursive: true, force: true }); cp.execSync("timeout 60 soffice --headless --convert-to csv --outdir /tmp/rc67_lo /tmp/rc67_takeoff.xlsx", { stdio: "pipe" }); lo = fs.readFileSync("/tmp/rc67_lo/rc67_takeoff.csv", "utf8"); } catch (e) { lo = "SKIP"; }

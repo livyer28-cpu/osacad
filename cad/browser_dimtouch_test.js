@@ -43,7 +43,9 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await E('setLang("ar")');await sleep(100);
  const tools=JSON.parse(await E("JSON.stringify([...document.querySelectorAll('#bar button')].map(b=>b.textContent))"));
  await E("APP.showGroup('annotate');1");await sleep(150);
- const lab=await E("pop.innerText");ok("Annotate panel lists the new tools in Arabic: "+lab.replace(/\n/g,' | '),/\u0646\u0635\u0641 \u0642\u0637\u0631/.test(lab)&&/\u0642\u0637\u0631/.test(lab)&&/\u0623\u0641\u0642\u064a/.test(lab));
+ const lab=await E("pop.innerText");/* 0.31.249: the labels read «بُعد نصف القطر» and «بُعد القطر» and «بُعد أفقي/رأسي» (the 0.31.225 Arabic naming pass), so the
+   check looks for those words as they are written now, not for the older short forms. */
+  ok("Annotate panel lists the new tools in Arabic: "+lab.replace(/\n/g,' | '),/\u0646\u0635\u0641 \u0627\u0644\u0642\u0637\u0631/.test(lab)&&/\u0627\u0644\u0642\u0637\u0631/.test(lab)&&/\u0623\u0641\u0642\u064a/.test(lab));
  await shot("osacad_dimtouch_panel_ar.png");
  console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
 })();

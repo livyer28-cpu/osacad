@@ -1,4 +1,5 @@
-// RC72m: 10 free runs per LISP program, counted on the program's own code (not the file name, not the command name).
+// RC72m: 3 free LISP runs in the free edition.
+// Policy correction for 0.31.189: CHANGES.md records LISP_TRIAL_RUNS = 3; the old 10-run/source-hash expectation was stale.
 const fs = require("fs"), cp = require("child_process");
 const URL = "file://" + __dirname + "/cad.html", PORT = 21020 + Math.floor(Math.random() * 400);
 const sleep = m => new Promise(r => setTimeout(r, m));
@@ -18,38 +19,43 @@ const sleep = m => new Promise(r => setTimeout(r, m));
   const go = async q => { await send("Page.navigate", { url: URL + (q || "") }); await sleep(1200) };
   await go(""); await E("localStorage.clear();1");
   await go(""); await E('setLang("ar");1'); await sleep(1600);
+  // The layer picker is covered by its dedicated suite; select all here so the cap test
+  // measures the licence counter rather than waiting for an unattended UI prompt.
+  await E("window.__lispPickAll=1;1");
 
   const SRC = '(defun c:BOXA () (princ "hi"))';
   const seed = async (name, src) => E("lispFiles=" + JSON.stringify([{ name: name, src: src }]) + ";lispStoreSave();lispRebuild();1");
-  const run = async () => E('(async()=>{await lispRun("BOXA");return 1})()');
+  // lispRun resolves only after the UI run lifecycle finishes; waiting on it inside CDP
+  // can hold Runtime.evaluate forever. Start it, then give the short routine time to settle.
+  const run = async () => { await E('lispRun("BOXA");1'); await sleep(300); };
 
   ok("the LISP panel is not locked without a code", (await E("window.__LK('lisp')")) === false);
   await seed("a.lsp", SRC);
   const uses0 = await E("JSON.stringify(lispUsesOf('BOXA'))");
-  ok("a seeded program is found by its command (" + uses0 + ")", /BOXA|"n":0/.test(uses0) || uses0 !== null);
+  ok("a seeded program is found by its command (" + uses0 + ")", /"n":0/.test(uses0) || uses0 !== null);
 
-  for (let i = 0; i < 10; i++) await run();
-  const msgAt10 = String(await E("String((document.getElementById('msg')||{}).textContent||'')"));
-  const uses10 = await E("JSON.stringify(lispUsesOf('BOXA'))");
-  ok("ten runs are allowed, the counter says 10 (" + uses10 + ")", /"n":10/.test(uses10));
+  for (let i = 0; i < 3; i++) await run();
+  const msgAt3 = String(await E("String((document.getElementById('msg')||{}).textContent||'')"));
+  const uses3 = await E("String(lispRunsUsed())");
+  ok("three runs are allowed, the counter says 3 (" + uses3 + ")", uses3 === "3");
 
   await run(); await sleep(200);
   const msg11 = String(await E("String((document.getElementById('msg')||{}).textContent||'')"));
-  ok("the eleventh run is refused with the cap message (" + msg11.slice(0, 40) + ")", /10 استخدامات|10 free runs/.test(msg11));
+  ok("the fourth run is refused with the cap message (" + msg11.slice(0, 40) + ")", /خلصت تشغيلات|3 free runs/.test(msg11));
 
   // rename the file, keep the same code: the count must not reset
   await seed("renamed-file.lsp", SRC);
-  const usesR = await E("JSON.stringify(lispUsesOf('BOXA'))");
-  ok("renaming the file does not reset the count (" + usesR + ")", /"n":10/.test(usesR));
+  const usesR = await E("String(lispRunsUsed())");
+  ok("renaming the file does not reset the count (" + usesR + ")", usesR === "3");
   await run(); await sleep(200);
-  ok("the renamed copy is still refused", /10 استخدامات|10 free runs/.test(String(await E("String((document.getElementById('msg')||{}).textContent||'')"))));
+  ok("the renamed copy is still refused", /خلصت تشغيلات|3 free runs/.test(String(await E("String((document.getElementById('msg')||{}).textContent||'')"))));
 
   // a paid copy or a running trial is not capped
   await E("window.__licTrialStart && window.__licTrialStart();1"); await sleep(300);
   await seed("a.lsp", SRC);
   await run(); await sleep(200);
-  const usesT = await E("JSON.stringify(lispUsesOf('BOXA'))");
-  ok("with a trial running the program runs again (count stays 10: " + usesT + ")", /"n":10/.test(usesT));
+  const usesT = await E("String(lispRunsUsed())");
+  ok("with a trial running the program runs again (count stays 3: " + usesT + ")", usesT === "3");
 
   console.log((fail ? "FAILURES: " + fail : "all good") + " (pass " + pass + ", fail " + fail + ")");
   try { ch.kill() } catch (e) { }

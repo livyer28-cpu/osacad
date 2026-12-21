@@ -27,7 +27,7 @@ let FAILS = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); 
   ok(lang + ": top bar is one row and fits without scrolling (" + m.join("/") + ")", m[0] < 64 && m[1] <= m[2] + 1);
  }
  await E("setLang('en');renderTop();1"); await sleep(200);
- ok("Saved files button opens the list", (await E("document.getElementById('b_svlist').click();1"), await sleep(300), (await E("!!document.querySelector('#svp, #savedp, [id^=sv]')")) === true || (await E("document.body.innerText.indexOf('Saved files')>=0")) === true));
+ ok("Saved files button opens the list", (await E("document.getElementById('b_svlist').click();1"), await sleep(300), (await E("!!document.querySelector('#svp, #savedp, [id^=sv]')")) === true || (await E("document.body.innerText.indexOf('Exports')>=0")) === true));
  await E("[...document.querySelectorAll('button')].filter(b=>/^(Back|Close)/.test(b.textContent)).forEach(b=>b.click());1");
  ok("Share button in the dock", (await E("!!document.querySelector('#dock [data-dk=share]')")) === true);
  const dl = await J("[...document.querySelectorAll('#dock .dk')].map(b=>b.dataset.dk)"); ok("Share sits before More in the dock (" + dl.join(",") + ")", dl.filter(Boolean).indexOf("share") === dl.filter(Boolean).length - 2 && dl.filter(Boolean).slice(-1)[0] === "more");

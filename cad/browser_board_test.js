@@ -24,15 +24,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  const waitLS = async (expr, tries) => { for (let i = 0; i < (tries || 12); i++) { const v = await E(expr); if (v) return v; await sleep(500) } return null };
  await seed(null, "localStorage.setItem('osacad_demo_done','1');localStorage.removeItem('osacad_wiz');");
  await go(); await settle();
- await E("clearNew();1"); await E("openWizard();1");
+await E("clearNew();1"); await E("openWizard();1"); await waitLS("!!document.getElementById('w_bd_open')", 3); /* the panel builds after the engine lazy-loads, so wait for the button instead of checking the same tick */
  ok("board button exists", (await E("!!document.getElementById('w_bd_open')")) === true);
  await E("document.getElementById('w_bd_open').click();1");
  ok("board opens with 8 blocks (6 rooms + corridor + stair)", (await E("document.querySelectorAll('#w_board svg g[id^=w_bd_r]').length")) === 8);
  ok("Finish disabled while blocks unlocked", (await E("document.getElementById('w_bd_finish').disabled")) === true);
- const rx = i => E("+document.querySelector('#w_bd_r" + i + " rect').getAttribute('x')");
- const ry = i => E("+document.querySelector('#w_bd_r" + i + " rect').getAttribute('y')");
+ // a room is drawn as a polygon now (any number of sides), so read its box instead of rect attributes
+ const rb = i => E("(()=>{const e=document.querySelector('#w_bd_r" + i + " polygon');if(!e)return null;const b=e.getBBox();return [b.x,b.y,b.width,b.height]})()");
+ const rx = async i => { const b = await rb(i); return b ? b[0] : NaN; };
+ const ry = async i => { const b = await rb(i); return b ? b[1] : NaN; };
+ const rh = async i => { const b = await rb(i); return b ? b[3] : NaN; };
  // drag room 0 (Living) by pointer events: move right by about 0.2 m of screen, expect snap to touching another block edge
- const yK0 = await ry(1), hK = await E("+document.querySelector('#w_bd_r1 rect').getAttribute('height')");
+ const yK0 = await ry(1), hK = await rh(1);
  await E(`(()=>{const g=document.getElementById('w_bd_r1'),sv=document.getElementById('w_bd_svg'),b=g.getBoundingClientRect(),sc=b.height/${hK};const o={bubbles:true,pointerId:1,clientX:b.left+b.width/2,clientY:b.top+b.height/2};g.dispatchEvent(new PointerEvent('pointerdown',o));sv.dispatchEvent(new PointerEvent('pointermove',Object.assign({},o,{clientY:o.clientY-1.0*sc})));sv.dispatchEvent(new PointerEvent('pointerup',o));return 1})()`);
  const yK1 = await ry(1);
  ok("drag moves a block 1.0 m north (svg y decreases by about 1.0)", Math.abs((yK0 - yK1) - 1.0) < 0.2);
@@ -42,8 +45,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  const opts = await E("[...document.querySelectorAll('#w_bd_a3 option')].map(o=>o.value).join(',')");
  ok("adjacency dropdown lists room|side options", /0\|N/.test(opts) && /1\|E/.test(opts));
  await E("(()=>{const s=document.getElementById('w_bd_a3');s.value='0|N';s.dispatchEvent(new Event('change'));return 1})()");
- const lx = await rx(0), ly = await ry(0), gx = await rx(3), gy = await ry(3), gh = await E("+document.querySelector('#w_bd_r3 rect').getAttribute('height')");
- const lh = await E("+document.querySelector('#w_bd_r0 rect').getAttribute('height')"), W = await E("+document.getElementById('w_bd_svg').getAttribute('viewBox').split(' ')[3]") - 1.2;
+ const lx = await rx(0), ly = await ry(0), gx = await rx(3), gy = await ry(3), gh = await rh(3);
+ const lh = await rh(0), W = await E("+document.getElementById('w_bd_svg').getAttribute('viewBox').split(' ')[3]") - 1.2;
  // svg y is flipped: block north of Living has smaller svg y and svg y + height == Living svg y
  ok("North-of adjacency: block touches Living on its north edge and is aligned at its x", Math.abs(gy + gh - ly) < 0.02 && Math.abs(gx - lx) < 0.02);
  await E("document.getElementById('w_bd_reset').click();1");

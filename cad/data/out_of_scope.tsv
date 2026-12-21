@@ -1,0 +1,16 @@
+# files that cannot run on a phone for a reason the engine cannot fix; path<TAB>reason
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/ContourUtilities.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/CutAndFillSet.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/GardenLevels.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/KtfLevelBlocks.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/LinearDrainage.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/Offset.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/dtgoitia_civil-autolisp/civil-autolisp-master/Dump folder/StreetLighting.lsp	out of scope: Civil 3D autoload helper - there is no Civil 3D on a phone
+corpus_raw/manualChair_commonlib/commonlib-master/arrays/array-dimensions.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/arrays/array-type.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/arrays/make-array.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/arrays/simple-vector-p.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/sequences/_sequencep-list.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/sequences/_sequencep.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/strings/stringp.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code
+corpus_raw/manualChair_commonlib/commonlib-master/types/coerce.LSP	out of scope: Common Lisp library loader - (include name path) needs its own tree and is not AutoCAD code

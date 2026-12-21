@@ -19,6 +19,11 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
 
  const E=async x=>ev(x);
  ok("APP exists",(await E("typeof APP"))==="object");
+ /* 0.31.226: on a fresh browser profile the app opens with its sample drawing (124 entities). These assertions are about
+    the command bar and the aliases, and they count entities, so the document is emptied first - otherwise the result
+    depends on whether the profile happened to be reused and the sample skipped. */
+ await E("APP.doc.ents = []; APP.sel.clear(); APP.draw(); 1");
+ ok("starts from an empty document for the command bar checks",(await E("APP.doc.ents.length"))===0);
  // string coverage
  const cov=await E(`(()=>{const ar=Object.keys(I18N.ar),o={};for(const l of Object.keys(I18N)){o[l]={missing:ar.filter(k=>I18N[l][k]==null||I18N[l][k]==="").length,arabicLeak:l==="ar"?0:Object.values(I18N[l]).filter(v=>/[\u0600-\u06FF]/.test(v)).length,keys:Object.keys(I18N[l]).length}}return JSON.stringify(o)})()`);
  const C=JSON.parse(cov);for(const l in C){ok(l+" coverage: "+JSON.stringify(C[l]),C[l].missing===0&&C[l].arabicLeak===0)}
@@ -35,7 +40,15 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await E(`(()=>{const i=document.getElementById("cmd");i.value="cir";i.dispatchEvent(new Event("input"))})()`);ok("search 'cir' suggests the circle tool (ar label)",(await E("document.getElementById('sug').textContent")).includes("دائرة"));
  await E(`(()=>{const i=document.getElementById("cmd");i.value="";i.dispatchEvent(new Event("input"))})()`);
  // groups
- await E("document.getElementById('menubtn').click()");ok("Menu lists draw tools incl. ELLIPSE",(await E("!!document.querySelector('#pop button[data-t=ELLIPSE]')"))===true&&(await E("document.querySelectorAll('#pop .ptitle').length"))>=5);
+ /* corrected 2026-12-15: the menu button now opens the More sheet; the tool menu is its «كل الأدوات» item */
+ /* corrected 0.31.230: the menu button opens the approved sections sheet (six sections, «المزيد» for the rest), so a tool
+    is picked there; the old group popover is still reachable from the dock chip and is checked just below. */
+ await E("document.getElementById('menubtn').click();");await sleep(300);
+ ok("Menu lists draw tools incl. ELLIPSE",(await E("!!document.querySelector('#wiz button[id$=\"_ELLIPSE\"]')"))===true);
+ await E("document.querySelector('#wiz button[id$=\"_CIRCLE\"]').click()");await sleep(150);
+ ok("picking a tool from the menu sets it and closes the sheet",(await E("APP.tool"))==="CIRCLE"&&(await E("!!document.getElementById('wiz')"))===false);
+ await E("(()=>{try{showMenu('basic')}catch(e){}return 1})()");await sleep(200);
+ ok("the group popover still lists the draw tools",(await E("!!document.querySelector('#pop button[data-t=CIRCLE]')"))===true);
  await E("document.querySelector('#pop button[data-t=CIRCLE]').click()");ok("pick from group sets tool, closes popover",(await E("APP.tool"))==="CIRCLE"&&(await E("getComputedStyle(document.getElementById('pop')).display"))==="none");
  // sample plan + bulge pline for proof, in each language
  await E("APP.ACT.bld()");await sleep(300);
@@ -45,7 +58,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
    const d=await E("document.documentElement.dir");ok(l+" dir="+d,d===(l==="ar"?"rtl":"ltr"));
    ok(l+" chips translated",JSON.stringify(await E("[...document.querySelectorAll('#bar .ico,#bar .menu')].map(b=>b.title||b.id||b.textContent)")));
    const ov=await E("(()=>{const b=document.getElementById('bar');return b.scrollWidth<=b.clientWidth+1})()");ok(l+" top bar fits without scrolling",ov);
-   await E("document.getElementById('menubtn').click()");await sleep(150);
+   await E("document.getElementById('menubtn').click();document.getElementById('more_alltools').click();");await sleep(250);
    if(l!=="en"){}
    await shot(nm[l].replace(".png","_menu.png"));await E("document.getElementById('menubtn').click()");await sleep(100);
    await shot(nm[l]);}
