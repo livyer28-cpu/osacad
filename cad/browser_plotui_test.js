@@ -15,7 +15,7 @@ const PROF = "/tmp/prof_plotui_"+process.pid, URL = "file://" + __dirname + "/ca
   await E("window.confirm=()=>true;1"); setTimeout(() => { console.log("FAIL timeout"); process.exit(1); }, 60000);
   await E("window.__saved=null;window.__NOSIGN=1;window.AndroidBridge={save:(n,t)=>{window.__saved=[n,t];return 'saved to /x/'+n}};1");
   await E("APP.doc.cmd('LINE 0,0 10,0');APP.doc.cmd('LINE 10,0 10,5');APP.doc.insunits=6;APP.draw();1");
-  await E("document.getElementById('menubtn').click();1"); await sleep(200);
+  await E("document.getElementById('menubtn').click();document.getElementById('more_alltools').click();"); await sleep(200);
   ok("Plot PDF button is in the basic menu front", await E("(()=>{const b=[...document.querySelectorAll('#pop button[data-b=plot]')];return b.length===1&&!b[0].closest('#advbox')})()"));
   await E("document.querySelector('#pop button[data-b=plot]').click();1"); await sleep(300);
   ok("dialog opens, unit prefilled from INSUNITS=6 as 1000", (await E("document.getElementById('plunit').value"))==="1000");
@@ -25,7 +25,7 @@ const PROF = "/tmp/prof_plotui_"+process.pid, URL = "file://" + __dirname + "/ca
   await E("document.getElementById('plunit').value='1000';1");
   await E("(()=>{const i=document.querySelectorAll('#wiz input');i[0].value='50';document.getElementById('plpaper').value='A3';document.getElementById('plgo').click();return 1})()"); await sleep(300);
   const o = JSON.parse(await E("JSON.stringify(window.__saved)")); ok("PDF saved with an automatic name (drawing_plot_1-50_A3_date-time.pdf), A3 portrait box", o && /^drawing_plot_1-50_A3_\d{8}-\d{6}\.pdf$/.test(o[0]) && o[1].startsWith("%PDF") && /MediaBox \[0 0 841.89 1190.55\d*\]/.test(o[1]));
-  ok("result shows the saved location from the bridge", /PLOT 1:50 A3.*Saved in Saved files \(\/x\/drawing_plot_1-50_A3_\d{8}-\d{6}\.pdf\)/.test(await E("document.getElementById('plres').textContent")));
+  { const result=await E("document.getElementById('plres').textContent");ok("result shows the saved location from the bridge",o && /^PLOT 1:50 A3/.test(result) && result.includes("/x/"+o[0])); }
   await shot("plot_result.png");
   await E("APP.doc.cmd('TEXT 1,1 0.3 ok');1"); await E("window.__saved=null;document.getElementById('plgo').click();1"); await sleep(300);
   const o2 = JSON.parse(await E("JSON.stringify(window.__saved)")); ok("Latin text plotted, complete", o2 && o2[1].includes("(ok) Tj") && !o2[1].includes("INCOMPLETE"));

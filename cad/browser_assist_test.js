@@ -12,7 +12,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await send("Page.navigate",{url:URL});await sleep(1200);
  await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(900);
  // ar locale default; open menu
- await E("document.getElementById('menubtn').click();1");await sleep(250);
+ await E("document.getElementById('menubtn').click();document.getElementById('more_alltools').click();");await sleep(250);
  ok("ar: assistant button in menu",(await E("!!document.getElementById('assistbtn')"))===true);
  ok("ar: button label mentions assistant",(await E("document.getElementById('assistbtn').textContent")).indexOf("المساعد")>=0);
  await E("document.getElementById('assistbtn').click();1");await sleep(150);
@@ -39,7 +39,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("assistant states it is offline",(await E("document.getElementById('assistp').textContent")).indexOf("اوفلاين")>=0);
  await E("document.getElementById('assistclose').click();1");ok("closes",(await E("!document.getElementById('assistp')"))===true);
  // en locale
- await E('setLang("en")');await E("document.getElementById('menubtn').click();1");await sleep(250);
+ await E('setLang("en")');await E("document.getElementById('menubtn').click();document.getElementById('more_alltools').click();");await sleep(250);
  ok("en: button label",(await E("document.getElementById('assistbtn').textContent"))==="Assistant (Egyptian Arabic, offline)");
  console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
 })();

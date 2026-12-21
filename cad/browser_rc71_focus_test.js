@@ -14,7 +14,7 @@ setTimeout(()=>{console.log("FAIL timeout");process.exit(1)},110000);
 await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
 const P="localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))";
 const SH=process.env.SHOTDIR||"/tmp/";const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync(SH+n,Buffer.from(r.result.data,"base64"))};
-const go=async(q)=>{await send("Page.navigate",{url:URL+q});await sleep(900)};
+const go=async(q)=>{await send("Page.navigate",{url:URL+q});await sleep(900); await E("window.__lispPickAll=1;1");await E("window.__lispPickAll=1;1")};
 await go("");await E(P);
 await go("");await E('setLang("en");1');
 const vis=async(ids)=>JSON.parse(await E('(()=>{const L=doc.ents.filter(e=>'+ids+'.has(e.id));let b=null;L.forEach(e=>{const q=doc.bbox(e);if(!q)return;b=b?[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]:q.slice()});const r=cv.getBoundingClientRect();const x0=b[0]*view.s+view.ox,x1=b[2]*view.s+view.ox,y0=view.oy-b[3]*view.s,y1=view.oy-b[1]*view.s;return JSON.stringify({inside:x0>=-1&&x1<=r.width+1&&y0>=-1&&y1<=r.height+1,fill:Math.max((x1-x0)/r.width,(y1-y0)/r.height)})})()'));

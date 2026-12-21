@@ -1,0 +1,5991 @@
+{
+ "meta": {
+  "purpose": "Formwork system data for the SHUTTER LISP quantity take-off (SHUTTER.lsp). Every value is transcribed from the manufacturer's own published document named below. No value is estimated, interpolated or taken from a reseller summary.",
+  "compiled": "2026-12-17",
+  "manufacturers_are_two": "The two systems belong to two different manufacturers: Dokaflex is Doka GmbH (Austria). PERI is a separate manufacturer. Dokaflex is not a PERI product.",
+  "peri_a9_note": "PERI publishes no formwork product called 'A9'. 'A9' appears in PERI manuals only as a section number (e.g. 'A9 T-junctions' in the TRIO manual, 'A9 Wall Offsets' in the DOMINO manual). The PERI tables here are TRIO (panel wall formwork) and GT 24 (girder).",
+  "documents": [
+   {
+    "system": "Dokaflex",
+    "title": "Doka GmbH, 'Dokaflex - User Information, Instructions for assembly and use', 999776002 - 08/2024, en-GB",
+    "edition": "999776002 - 08/2024",
+    "url": "https://direct.doka.com/_ext/downloads/downloadcenter/999776002_2024_08_online.pdf",
+    "standards": [
+     "EN 12812 (falsework)",
+     "EN 13377 (H20 beams)",
+     "national technical approval Z-9.1-920 (XT20 beam)"
+    ]
+   },
+   {
+    "system": "TRIO",
+    "title": "PERI, 'TRIO Panel Formwork - Instructions for Assembly and Use, Standard Configuration', Edition 01 | 2017",
+    "edition": "Edition 01 | 2017",
+    "url": "https://www.peri.ro/dam/jcr:560dbb6b-8547-3086-a154-7e2a6abc08fe/trio-panel-formwork-instructions-for-assembly-and-use.pdf",
+    "standards": [
+     "DIN 18218 (fresh concrete pressure)",
+     "DIN 18202 (evenness)",
+     "DIN 18216 (ties)",
+     "GSV tested (Gutegemeinschaft Betonschalungen)"
+    ]
+   },
+   {
+    "system": "GT 24",
+    "title": "PERI, 'GT 24 Formwork Girder' product brochure (peri.es edition)",
+    "edition": "undated product brochure",
+    "url": "https://peri.es/dam/jcr:9e3afb3c-e799-4dde-b73c-94cf9730e867/folleto-de-viga-para-encofrado-gt24.pdf",
+    "standards": [
+     "DIBt approval"
+    ]
+   }
+  ],
+  "load_basis_dokaflex": "Per the footnotes of the Doka tables: in accordance with EN 12812 a service load of 0.75 kN/m2 and a variable load of 10% of a massive concrete floor-slab, totalling at least 0.75 kN/m2 but no more than 1.75 kN/m2, are allowed for (fresh-concrete density 2500 kg/m3). Mid-span deflection limited to l/500.",
+  "column_dictionary": {
+   "slab_thickness_cm": "slab thickness d in centimetres",
+   "floor_slab_load_kN_per_m2": "the floor-slab load column of the Doka table, kN/m2",
+   "secondary_beam_spacing_c_m": "c, spacing of the secondary beams, metres",
+   "max_primary_beam_spacing_b_m": "b, permitted spacing of the primary beams, metres",
+   "primary_beam_spacing_b_m": "b, the primary-beam spacing you selected, metres",
+   "max_prop_spacing_a_m": "a, permitted spacing of the floor props, metres",
+   "max_secondary_beam_spacing_c_m": "c, max spacing of secondary beams, metres"
+  },
+  "lookup_order_dokaflex": [
+   "1. pick the sheeting (3-SO 21/27 mm, Dokaplex, DokaPly eco) and the deflection limit l/500 or l/350 -> read max_secondary_beam_spacing_c_m from dokaflex20_max_secondary_beam_spacing",
+   "2. with that c and the slab thickness -> read max_primary_beam_spacing_b_m from dokaflex20_primary_beam_spacing (or dokaflexXT_primary_beam_spacing)",
+   "3. with the b you actually use -> read max_prop_spacing_a_m from dokaflex20_prop_spacing (or dokaflexXT_prop_spacing)",
+   "4. never interpolate: when the value you need is not tabulated, take the next smaller tabulated spacing (the safe side)."
+  ]
+ },
+ "tables": {
+  "dokaflex20_max_secondary_beam_spacing": [
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   }
+  ],
+  "dokaflex20_primary_beam_spacing": [
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 4.0,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.69,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.43,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.35,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 3.22,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 4.0,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.49,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.24,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.17,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 3.05,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.82,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.33,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.09,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.03,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.91,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.66,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.2,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.97,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.91,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.79,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.53,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.08,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.86,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.8,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.69,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.42,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.98,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.77,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.71,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.61,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.31,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.9,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.69,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.63,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.53,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.22,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.82,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.61,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.56,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.46,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.14,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.75,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.55,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.49,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.4,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.07,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.68,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.49,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.44,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.34,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.0,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.62,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.44,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.38,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.29,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.86,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.5,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.32,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.27,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.18,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.74,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.39,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.22,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.17,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.09,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.63,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.3,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.14,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.09,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.01,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.55,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.22,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.06,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.02,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.92,
+    "source_note_b": "Doka beam H20 top to EN 13377"
+   }
+  ],
+  "dokaflex20_prop_spacing": [
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.93,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.72,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.5,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.32,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.17,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.04,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.88,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.71,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.57,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.34,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.57,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.37,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.2,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.05,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.69,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.53,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.41,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.65,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.46,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.26,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.91,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.7,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.53,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.39,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.54,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.36,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.16,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.0,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.75,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.55,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.4,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.16,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.45,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.84,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.61,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.43,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.29,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.17,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.37,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.99,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.7,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.49,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.33,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.19,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.11,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.85,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.59,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.39,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.24,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.11,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.24,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.04,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.73,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.49,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.16,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.04,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 0.95,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.96,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.63,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.4,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.22,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.98,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 0.89,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.85,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.54,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.32,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.15,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.03,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.75,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.46,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.25,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.91,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.95,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.85,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 35,
+    "floor_slab_load_kN_per_m2": 10.49,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.76,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.69,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.35,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.84,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.75,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.21,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.76,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.67,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.1,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.79,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   },
+   {
+    "system": "Dokaflex 20",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.69,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 20 kN"
+   }
+  ],
+  "dokaflexXT_max_secondary_beam_spacing": [
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 25,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.625
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.667
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "3-SO 27mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.75
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/500",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "Dokaplex 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "DokaPly eco 18mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.33
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "sheeting": "DokaPly eco 21mm",
+    "deflection_limit": "l/350",
+    "max_secondary_beam_spacing_c_m": 0.5
+   }
+  ],
+  "dokaflexXT_primary_beam_spacing": [
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 4.0,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.69,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.43,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.35,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 3.22,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 4.0,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.49,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.24,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.17,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 3.05,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.82,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.33,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 3.09,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 3.03,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.91,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.66,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.2,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.97,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.91,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.79,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.53,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 3.08,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.86,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.8,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.69,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.42,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.98,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.77,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.71,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.61,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.31,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.9,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.69,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.63,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.53,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.22,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.82,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.61,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.56,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.46,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.14,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.75,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.55,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.49,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.4,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.07,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.68,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.49,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.44,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.34,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 3.0,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.62,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.44,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.38,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.29,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.94,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.57,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.39,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.33,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.24,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.88,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.52,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.34,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.29,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.2,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.83,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.47,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.3,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.25,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.16,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.78,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.43,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.26,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.21,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.12,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.74,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.39,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.22,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.17,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.09,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.63,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.3,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.14,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.09,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 2.01,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.55,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.22,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.06,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 2.02,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.92,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.47,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.16,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 2.0,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.94,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.83,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.4,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.1,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.93,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.87,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.7,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.34,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 2.04,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.86,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.77,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.58,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.28,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.99,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.77,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.65,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.47,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.23,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.94,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.66,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.56,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.38,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.18,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.89,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.57,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.47,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.31,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.14,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.84,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.49,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.39,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.24,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.1,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.77,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.42,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.33,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.18,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.06,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.69,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.35,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.26,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.12,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "secondary_beam_spacing_c_m": 0.333,
+    "max_primary_beam_spacing_b_m": 2.03,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "secondary_beam_spacing_c_m": 0.5,
+    "max_primary_beam_spacing_b_m": 1.61,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "secondary_beam_spacing_c_m": 0.625,
+    "max_primary_beam_spacing_b_m": 1.29,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "secondary_beam_spacing_c_m": 0.667,
+    "max_primary_beam_spacing_b_m": 1.21,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "secondary_beam_spacing_c_m": 0.75,
+    "max_primary_beam_spacing_b_m": 1.07,
+    "source_note_b": "Doka beam XT20 to national technical approval Z-9.1-920"
+   }
+  ],
+  "dokaflexXT_prop_spacing": [
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 3.2,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.79,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.65,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.54,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.42,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 2.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 2.19,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 2.1,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 10,
+    "floor_slab_load_kN_per_m2": 4.25,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.94,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 3.03,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.81,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.64,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.51,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.4,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.29,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 2.17,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 2.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.98,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 12,
+    "floor_slab_load_kN_per_m2": 4.74,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.81,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.89,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.68,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.4,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.29,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 2.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.89,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 14,
+    "floor_slab_load_kN_per_m2": 5.23,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.64,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.57,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.42,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.2,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.98,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.89,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.75,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 16,
+    "floor_slab_load_kN_per_m2": 5.72,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.5,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.67,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.48,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.33,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.22,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.12,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 2.0,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.9,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.76,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.61,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 18,
+    "floor_slab_load_kN_per_m2": 6.21,
+    "primary_beam_spacing_b_m": 3.5,
+    "max_prop_spacing_a_m": 1.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.58,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.4,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.26,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.14,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 2.04,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.93,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.79,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.63,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 20,
+    "floor_slab_load_kN_per_m2": 6.71,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.49,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.51,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.33,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.19,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.85,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.67,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 22,
+    "floor_slab_load_kN_per_m2": 7.2,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.39,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.44,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 2.02,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.91,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.73,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.56,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.42,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 24,
+    "floor_slab_load_kN_per_m2": 7.69,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.21,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.83,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.63,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.47,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.33,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 26,
+    "floor_slab_load_kN_per_m2": 8.18,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.22,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.32,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.16,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 2.03,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.73,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.54,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.26,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 28,
+    "floor_slab_load_kN_per_m2": 8.67,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.15,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.11,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.99,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.64,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.46,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.31,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.19,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 30,
+    "floor_slab_load_kN_per_m2": 9.16,
+    "primary_beam_spacing_b_m": 3.0,
+    "max_prop_spacing_a_m": 1.09,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.23,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.94,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.55,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.24,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 32,
+    "floor_slab_load_kN_per_m2": 9.68,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 2.03,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.91,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.68,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.47,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.17,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 34,
+    "floor_slab_load_kN_per_m2": 10.22,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.14,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.99,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.86,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.59,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.39,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.24,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.12,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 36,
+    "floor_slab_load_kN_per_m2": 10.76,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.11,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.96,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.33,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.06,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 38,
+    "floor_slab_load_kN_per_m2": 11.3,
+    "primary_beam_spacing_b_m": 2.75,
+    "max_prop_spacing_a_m": 0.97,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 2.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.69,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.45,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 40,
+    "floor_slab_load_kN_per_m2": 11.84,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.99,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.82,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.52,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.3,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.14,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 45,
+    "floor_slab_load_kN_per_m2": 13.19,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.91,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.93,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.65,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.38,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.18,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 1.03,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 50,
+    "floor_slab_load_kN_per_m2": 14.54,
+    "primary_beam_spacing_b_m": 2.5,
+    "max_prop_spacing_a_m": 0.83,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.51,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.26,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 1.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.94,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 55,
+    "floor_slab_load_kN_per_m2": 15.89,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.84,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.74,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.39,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.16,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.99,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.87,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 60,
+    "floor_slab_load_kN_per_m2": 17.24,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.61,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.29,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.08,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.81,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 65,
+    "floor_slab_load_kN_per_m2": 18.59,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.72,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.5,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.2,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 1.0,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.86,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.75,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 70,
+    "floor_slab_load_kN_per_m2": 19.93,
+    "primary_beam_spacing_b_m": 2.25,
+    "max_prop_spacing_a_m": 0.67,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.42,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.13,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.94,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.81,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 75,
+    "floor_slab_load_kN_per_m2": 21.19,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.71,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.34,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.07,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.89,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.76,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 80,
+    "floor_slab_load_kN_per_m2": 22.42,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.67,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.27,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 1.01,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.85,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.72,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 85,
+    "floor_slab_load_kN_per_m2": 23.65,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.63,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.21,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 0.96,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.8,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.69,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 90,
+    "floor_slab_load_kN_per_m2": 24.87,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.6,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.15,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 0.92,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.77,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.66,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 95,
+    "floor_slab_load_kN_per_m2": 26.1,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.57,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "primary_beam_spacing_b_m": 1.0,
+    "max_prop_spacing_a_m": 1.1,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "primary_beam_spacing_b_m": 1.25,
+    "max_prop_spacing_a_m": 0.88,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "primary_beam_spacing_b_m": 1.5,
+    "max_prop_spacing_a_m": 0.73,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "primary_beam_spacing_b_m": 1.75,
+    "max_prop_spacing_a_m": 0.63,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   },
+   {
+    "system": "Dokaflex XT",
+    "slab_thickness_cm": 100,
+    "floor_slab_load_kN_per_m2": 27.33,
+    "primary_beam_spacing_b_m": 2.0,
+    "max_prop_spacing_a_m": 0.55,
+    "source_note_a": "Doka floor prop, permitted load-bearing capacity >= 30 kN"
+   }
+  ],
+  "dokaflex_1_2_4_rules": [
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "max_secondary_beam_spacing",
+    "value": 0.5,
+    "unit": "m",
+    "source_wording": "1 mark = 0.5 m",
+    "note": "beam marking pitch; marks on the H20 top beams",
+    "source_page": "p.11"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "max_floor_prop_spacing",
+    "value": 1.0,
+    "unit": "m",
+    "source_wording": "2 marks = 1.0 m",
+    "note": "final prop spacing, after the intermediate props are installed",
+    "source_page": "p.11"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "max_primary_beam_spacing",
+    "value": 2.0,
+    "unit": "m",
+    "source_wording": "4 marks = 2.0 m",
+    "note": "primary beams at right angles to the uneven room dimension",
+    "source_page": "p.11"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "min_edge_beam_cantilever",
+    "value": 0.3,
+    "unit": "m",
+    "source_wording": "a = min. 30 cm",
+    "note": "first mark sits at the beam end (a)",
+    "source_page": "p.11"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "mark_pitch",
+    "value": 0.5,
+    "unit": "m",
+    "source_wording": "x = 0.5 m",
+    "note": "distance between marks on the beam",
+    "source_page": "p.11"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "max_slab_thickness_with_marks",
+    "value": 30,
+    "unit": "cm",
+    "source_wording": "up to 30 cm",
+    "note": "above this thickness the marks no longer apply - use Dokaflex 20/XT tables",
+    "source_page": "p.8"
+   },
+   {
+    "system": "Dokaflex 1-2-4",
+    "parameter": "prop_spacing_before_intermediate_props",
+    "value": 3.0,
+    "unit": "m",
+    "source_wording": "6 marks for props with removable folding tripods",
+    "note": "layout spacing at erection; the final 2-mark (1.0 m) spacing is reached only after the intermediate props are placed. Recorded verbatim, not derived.",
+    "source_page": "p.16"
+   }
+  ],
+  "dokaflex_beam_components": [
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 1.8,
+    "weight_kg": 8.5,
+    "article_no": 189011000,
+    "note": "primary or secondary beam"
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 2.45,
+    "weight_kg": 11.5,
+    "article_no": 189012000,
+    "note": null
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 2.65,
+    "weight_kg": 12.5,
+    "article_no": 189013000,
+    "note": "standard secondary beam in Dokaflex 1-2-4"
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 2.9,
+    "weight_kg": 13.6,
+    "article_no": 189014000,
+    "note": null
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 3.3,
+    "weight_kg": 15.5,
+    "article_no": 189015000,
+    "note": null
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 3.6,
+    "weight_kg": 16.9,
+    "article_no": 189016000,
+    "note": null
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 3.9,
+    "weight_kg": 18.3,
+    "article_no": 189017000,
+    "note": "standard primary beam in Dokaflex 1-2-4"
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 4.5,
+    "weight_kg": 21.2,
+    "article_no": 189018000,
+    "note": null
+   },
+   {
+    "component": "Doka beam H20 top N",
+    "length_m": 4.9,
+    "weight_kg": 23.0,
+    "article_no": 189019000,
+    "note": null
+   },
+   {
+    "component": "Doka beam XT20",
+    "length_m": 5.35,
+    "weight_kg": 26.8,
+    "article_no": 188041000,
+    "note": "Dokaflex XT primary beam"
+   },
+   {
+    "component": "Doka beam XT20",
+    "length_m": 5.9,
+    "weight_kg": 29.5,
+    "article_no": 188042000,
+    "note": "Dokaflex XT primary beam"
+   }
+  ],
+  "dokaflex_drop_beam_tables": [
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 10,
+    "drop_beam_height_to_cm": 30,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top",
+    "secondary_beam_spacing_cm": 50.0,
+    "beam_forming_support_position": "on every 3rd secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 30,
+    "drop_beam_height_to_cm": 47,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top + squared timber 4/8 cm (h 30-34) or 8/8 cm (h 34-47)",
+    "secondary_beam_spacing_cm": 50.0,
+    "beam_forming_support_position": "on every other secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 47,
+    "drop_beam_height_to_cm": 60,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "2 x Doka beam H20 top",
+    "secondary_beam_spacing_cm": 50.0,
+    "beam_forming_support_position": "on every 2nd secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 60,
+    "drop_beam_height_to_cm": 70,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "2 x Doka beam H20 top",
+    "secondary_beam_spacing_cm": 33.3,
+    "beam_forming_support_position": "on every 2nd secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 70,
+    "drop_beam_height_to_cm": 85,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "Doka formwork beams H20 in the upright (number not stated in the table)",
+    "secondary_beam_spacing_cm": 41.7,
+    "beam_forming_support_position": "on every secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "not integrated into floor-slab",
+    "drop_beam_height_from_cm": 85,
+    "drop_beam_height_to_cm": 90,
+    "slab_thickness_cm": null,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "Doka formwork beams H20 in the upright (number not stated in the table)",
+    "secondary_beam_spacing_cm": 36.0,
+    "beam_forming_support_position": "on every secondary beam",
+    "source_page": "p.44"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 10,
+    "drop_beam_height_to_cm": 30,
+    "slab_thickness_cm": 20,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top + squared timber 10/8 cm; base formwork: squared timber height = 30 - h (cm)",
+    "secondary_beam_spacing_cm": 62.5,
+    "beam_forming_support_position": "on every 2nd secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 10,
+    "drop_beam_height_to_cm": 30,
+    "slab_thickness_cm": 30,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top + squared timber 10/8 cm; base formwork: squared timber height = 30 - h (cm)",
+    "secondary_beam_spacing_cm": 41.7,
+    "beam_forming_support_position": "on every 3rd secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 30,
+    "drop_beam_height_to_cm": 47,
+    "slab_thickness_cm": 20,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top + squared timber 4/8 cm (h 30-34) or 8/8 cm (h 34-47)",
+    "secondary_beam_spacing_cm": 41.7,
+    "beam_forming_support_position": "on every other secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 30,
+    "drop_beam_height_to_cm": 47,
+    "slab_thickness_cm": 30,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "1 x Doka beam H20 top + squared timber 4/8 cm (h 30-34) or 8/8 cm (h 34-47)",
+    "secondary_beam_spacing_cm": 33.3,
+    "beam_forming_support_position": "on every other secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 47,
+    "drop_beam_height_to_cm": 60,
+    "slab_thickness_cm": 20,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "2 x Doka beam H20 top",
+    "secondary_beam_spacing_cm": 31.25,
+    "beam_forming_support_position": "on every 2nd secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 47,
+    "drop_beam_height_to_cm": 60,
+    "slab_thickness_cm": 30,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "2 x Doka beam H20 top",
+    "secondary_beam_spacing_cm": 25.0,
+    "beam_forming_support_position": "on every 2nd secondary beam",
+    "source_page": "p.45"
+   },
+   {
+    "system": "Dokaflex",
+    "positioning": "integrated into floor-slab",
+    "drop_beam_height_from_cm": 60,
+    "drop_beam_height_to_cm": 70,
+    "slab_thickness_cm": 20,
+    "max_drop_beam_width_b_cm": 100,
+    "max_primary_beam_spacing_l_cm": 150,
+    "sidewall_formwork": "2 x Doka beam H20 top + squared timber h - 60 (cm)",
+    "secondary_beam_spacing_cm": 40.0,
+    "beam_forming_support_position": "on every secondary beam",
+    "source_page": "p.45"
+   }
+  ],
+  "dokaflex_formwork_sheets": [
+   {
+    "component": "Doka formwork sheet 3-SO",
+    "length_cm": 200,
+    "width_cm": 50,
+    "thickness_mm": 21,
+    "note": "format matches the Dokaflex grid"
+   },
+   {
+    "component": "Doka formwork sheet 3-SO",
+    "length_cm": 200,
+    "width_cm": 50,
+    "thickness_mm": 27,
+    "note": "format matches the Dokaflex grid"
+   },
+   {
+    "component": "Doka formwork sheet 3-SO",
+    "length_cm": 250,
+    "width_cm": 50,
+    "thickness_mm": 21,
+    "note": "format matches the Dokaflex grid"
+   },
+   {
+    "component": "Doka formwork sheet 3-SO",
+    "length_cm": 250,
+    "width_cm": 50,
+    "thickness_mm": 27,
+    "note": "format matches the Dokaflex grid"
+   }
+  ],
+  "peri_gt24_girder": [
+   {
+    "girder": "GT 24",
+    "weight_kg_per_m": 5.9,
+    "permitted_bearing_force_kN": 28,
+    "permitted_bending_moment_kNm": 7.0,
+    "bending_stiffness_as_printed": "887 kN/m2 (unit printed as kN/m2 in the brochure - see README)",
+    "approval": "DIBt approval (German Institute for Building Technology)"
+   },
+   {
+    "girder": "VT 20 (for comparison)",
+    "weight_kg_per_m": 5.9,
+    "permitted_bearing_force_kN": 22,
+    "permitted_bending_moment_kNm": 5.0,
+    "bending_stiffness_as_printed": "460 kN/m2 (same unit caveat)",
+    "approval": null
+   }
+  ],
+  "peri_trio_fresh_concrete_pressure": [
+   {
+    "variant": "TRIO 270 Steel",
+    "pressure_type": "hydrostatic",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 67.5,
+    "evenness_line_DIN_18202": "line 7",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 270 Steel",
+    "pressure_type": "constant",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 56.0,
+    "evenness_line_DIN_18202": "line 7",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 270 Steel",
+    "pressure_type": "constant",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 81.0,
+    "evenness_line_DIN_18202": "line 6",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 270 Alu",
+    "pressure_type": "hydrostatic",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 67.5,
+    "evenness_line_DIN_18202": "line 7",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 330",
+    "pressure_type": "hydrostatic",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 82.5,
+    "evenness_line_DIN_18202": "line 7",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 330",
+    "pressure_type": "constant",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 75.0,
+    "evenness_line_DIN_18202": "line 7",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   },
+   {
+    "variant": "TRIO 330",
+    "pressure_type": "constant",
+    "permitted_fresh_concrete_pressure_kN_per_m2": 83.0,
+    "evenness_line_DIN_18202": "line 6",
+    "source_column_headers": "Fresh concrete pressure according to DIN 18218 | Evenness according to DIN 18202",
+    "source_page": "p.4"
+   }
+  ],
+  "peri_trio_panels": [
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 240,
+    "frame_material": "steel",
+    "weight_kg": 399.0,
+    "article_no": "054304"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 120,
+    "frame_material": "steel",
+    "weight_kg": 196.0,
+    "article_no": "054314"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 90,
+    "frame_material": "steel",
+    "weight_kg": 138.0,
+    "article_no": "054324"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 118.0,
+    "article_no": "054334"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 60,
+    "frame_material": "steel",
+    "weight_kg": 106.0,
+    "article_no": "054354"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 30,
+    "frame_material": "steel",
+    "weight_kg": 73.4,
+    "article_no": "054364"
+   },
+   {
+    "system": "TRIO",
+    "element": "Multi Panel TRM/4",
+    "height_cm": 330,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 134.0,
+    "article_no": "054344"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 240,
+    "frame_material": "steel",
+    "weight_kg": 330.0,
+    "article_no": "022570"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 120,
+    "frame_material": "steel",
+    "weight_kg": 162.0,
+    "article_no": "022510"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 90,
+    "frame_material": "steel",
+    "weight_kg": 114.0,
+    "article_no": "022520"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 97.2,
+    "article_no": "022530"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 60,
+    "frame_material": "steel",
+    "weight_kg": 87.4,
+    "article_no": "022550"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 270,
+    "width_cm": 30,
+    "frame_material": "steel",
+    "weight_kg": 59.5,
+    "article_no": "022560"
+   },
+   {
+    "system": "TRIO",
+    "element": "Multi Panel TRM",
+    "height_cm": 270,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 103.0,
+    "article_no": "022540"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 270,
+    "width_cm": 90,
+    "frame_material": "aluminium",
+    "weight_kg": 70.2,
+    "article_no": "023850"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 270,
+    "width_cm": 60,
+    "frame_material": "aluminium",
+    "weight_kg": 49.3,
+    "article_no": "023870"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 270,
+    "width_cm": 30,
+    "frame_material": "aluminium",
+    "weight_kg": 31.4,
+    "article_no": "023880"
+   },
+   {
+    "system": "TRIO",
+    "element": "Multi Panel Alu TAM",
+    "height_cm": 270,
+    "width_cm": 72,
+    "frame_material": "aluminium",
+    "weight_kg": 60.7,
+    "article_no": "023860"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 240,
+    "frame_material": "steel",
+    "weight_kg": 162.0,
+    "article_no": "022514"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 120,
+    "frame_material": "steel",
+    "weight_kg": 76.1,
+    "article_no": "022600"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 90,
+    "frame_material": "steel",
+    "weight_kg": 58.3,
+    "article_no": "022610"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 48.6,
+    "article_no": "022620"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 60,
+    "frame_material": "steel",
+    "weight_kg": 43.5,
+    "article_no": "022640"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 120,
+    "width_cm": 30,
+    "frame_material": "steel",
+    "weight_kg": 28.4,
+    "article_no": "022650"
+   },
+   {
+    "system": "TRIO",
+    "element": "Multi Panel TRM",
+    "height_cm": 120,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 56.3,
+    "article_no": "022630"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 90,
+    "width_cm": 120,
+    "frame_material": "aluminium",
+    "weight_kg": 33.6,
+    "article_no": "023900"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 90,
+    "width_cm": 60,
+    "frame_material": "aluminium",
+    "weight_kg": 18.0,
+    "article_no": "023950"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel Alu TRA",
+    "height_cm": 90,
+    "width_cm": 30,
+    "frame_material": "aluminium",
+    "weight_kg": 10.7,
+    "article_no": "023960"
+   },
+   {
+    "system": "TRIO",
+    "element": "Multi Panel Alu TAM",
+    "height_cm": 90,
+    "width_cm": 72,
+    "frame_material": "aluminium",
+    "weight_kg": 23.5,
+    "article_no": "023980"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 60,
+    "width_cm": 90,
+    "frame_material": "steel",
+    "weight_kg": 34.5,
+    "article_no": "022790"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 60,
+    "width_cm": 72,
+    "frame_material": "steel",
+    "weight_kg": 28.6,
+    "article_no": "022800"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 60,
+    "width_cm": 60,
+    "frame_material": "steel",
+    "weight_kg": 25.7,
+    "article_no": "022810"
+   },
+   {
+    "system": "TRIO",
+    "element": "Panel TR",
+    "height_cm": 60,
+    "width_cm": 30,
+    "frame_material": "steel",
+    "weight_kg": 15.6,
+    "article_no": "022820"
+   },
+   {
+    "system": "TRIO",
+    "element": "Inside Corner TE/4",
+    "height_cm": 330,
+    "width_cm": "0",
+    "frame_material": "steel",
+    "weight_kg": 85.8,
+    "article_no": "054374"
+   },
+   {
+    "system": "TRIO",
+    "element": "Articulated Corner TGE/4",
+    "height_cm": 330,
+    "width_cm": "0",
+    "frame_material": "steel",
+    "weight_kg": 119.0,
+    "article_no": "054414"
+   },
+   {
+    "system": "TRIO",
+    "element": "Articulated Corner TGE",
+    "height_cm": 270,
+    "width_cm": "0",
+    "frame_material": "steel",
+    "weight_kg": 94.9,
+    "article_no": "023200"
+   },
+   {
+    "system": "TRIO",
+    "element": "Articulated Corner TGE",
+    "height_cm": 120,
+    "width_cm": "0",
+    "frame_material": "steel",
+    "weight_kg": 43.6,
+    "article_no": "023300"
+   },
+   {
+    "system": "TRIO",
+    "element": "Stopend Panel TR/4",
+    "height_cm": 330,
+    "width_cm": 24,
+    "frame_material": "steel",
+    "weight_kg": 62.3,
+    "article_no": "023050"
+   },
+   {
+    "system": "TRIO",
+    "element": "Stopend Panel TR",
+    "height_cm": 270,
+    "width_cm": 24,
+    "frame_material": "steel",
+    "weight_kg": 50.5,
+    "article_no": "023040"
+   },
+   {
+    "system": "TRIO",
+    "element": "Stopend Panel TR",
+    "height_cm": 120,
+    "width_cm": 24,
+    "frame_material": "steel",
+    "weight_kg": 23.6,
+    "article_no": "023030"
+   }
+  ],
+  "peri_trio_tie_systems": [
+   {
+    "tie_system": "DW 15",
+    "permitted_load_kN": 90,
+    "standard": "DIN 18216",
+    "use_rule": "standard tie system",
+    "source_page": "p.23"
+   },
+   {
+    "tie_system": "DW 20",
+    "permitted_load_kN": 150,
+    "standard": "DIN 18216",
+    "use_rule": "required for fresh concrete pressures of 56 kN/m2 and more",
+    "source_page": "p.23"
+   }
+  ]
+ }
+}

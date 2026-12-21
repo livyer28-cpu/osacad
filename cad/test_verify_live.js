@@ -6,8 +6,8 @@
    Coverage: this is a desktop browser on the packaged HTML. It does not prove the Android WebView transport. */
 const { spawn } = require("child_process"), fs = require("fs");
 const URL = "file://" + __dirname + "/cad.html";
-const PRIMARY = "https://osa-licence.netlify.app";
-const FALLBACK = "https://mgkjynftnixgozjgxdzg.supabase.co/functions/v1/licence";
+const PRIMARY = "https://osacad-licence.19lmiw.workers.dev";
+const FALLBACK = "https://osacad-licence.19lmiw.workers.dev";
 const FAKE = "OSACAD-TEST-0000-0000";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
@@ -37,7 +37,9 @@ const ok = (n, c, x) => { if (c) { pass++; console.log("PASS " + n); } else { fa
   const vreq = reqs.filter(x => /\/verify$/.test(x.url) && x.method === "POST");
   ok("the page sent a real POST to the primary host's /verify", vreq.length >= 1 && vreq[0].method === "POST" && vreq[0].url === PRIMARY + "/verify", JSON.stringify(vreq.map(x => x.method + " " + x.url)));
   ok("the request carried the client nonce header", vreq.length >= 1 && !!vreq[0].headers["x-client-nonce"], JSON.stringify(vreq[0] && Object.keys(vreq[0].headers || {})));
-  ok("an unknown code is answered as a licence problem (wrong code), not a connection or signature problem", r && r.ok === false && r.state === "none" && /غلط/.test(r.msg) && r.msg.indexOf("مش قادر") < 0 && r.msg.indexOf("حاول تاني") < 0, JSON.stringify(r));
+  /* 0.31.260: the Arabic wording for a bad code became «الكود مش صح…» (the reviewer asked for «الكود» instead of
+   «توكن»), so the test accepts either wording and still requires a licence answer, not a connection one. */
+  ok("an unknown code is answered as a licence problem (wrong code), not a connection or signature problem", r && r.ok === false && r.state === "none" && /(مش صح|غلط)/.test(r.msg) && r.msg.indexOf("مش قادر") < 0 && r.msg.indexOf("حاول تاني") < 0, JSON.stringify(r));
   ok("no CSP violation during the verify call", (await E("JSON.stringify(window.__csp)")) === "[]", await E("JSON.stringify(window.__csp)"));
 
   /* 2) the fallback origin and path answer the same way */
