@@ -23,3 +23,36 @@ Reading `window.LANG` to decide RTL returns false — the app's `LANG` is not a 
 - Arabic regex literals: `إنهاء` vs `أنهاء` — a hamza difference makes a test fail for the wrong reason.
 - A synthetic `KeyboardEvent` is not evidence; use `Input.dispatchKeyEvent`.
 - `elementFromPoint` can say `cv` while a real touch lands elsewhere; log the real target from a capture-phase listener.
+
+## Arabic title block — the last measured attempt (21/12, BLOCKED)
+Approach tried: the sheet owns the table; `blockRow(x, y, w, key, val, h)` writes the row's own frame line plus one TEXT per cell at real coordinates, with the key right-aligned to the row's right edge and widths from `PDFAR.enc(s).w * h` for Arabic (per-character metric for Latin).
+Result on the page: rows no longer overlap, but the block came out unreadable (~3 mm tall) because the block's world extent grew from ~9 to ~13 units while the plot still fits the block to a fixed 190 mm (`sf = target / ((bx1 - bx0) * k)` in the `furn` builder). Any future attempt must fix that fit as well as the row layout.
+
+## Paper Space phase 1 — compatibility and gap report (21/12, measured from the tree)
+**What the DXF writer emits today** (`cad/cadcore.js`, the OBJECTS section):
+- Root dictionary -> ACAD_LAYOUT dictionary -> two LAYOUT objects ("Model", "Layout1") and two PLOTSETTINGS objects.
+- Both are fixed stubs: all plot values 0.0, flag 688, paper 9, margins 0.0, scale factors 1.0, `g(76, 0)` = zero viewports; the layout extents are the drawing's bounding box.
+- No `VIEWPORT` entity is written anywhere (measured: zero `g(0,"VIEWPORT")` in the file).
+
+**What the reader does today** (`loadDXF`):
+- OBJECTS: `LAYOUT` and `PLOTSETTINGS` are in the `benign` list -> skipped silently, not kept, not flagged.
+- ENTITIES: `VIEWPORT` is in the "kept verbatim but cannot be edited here" list -> pushed to `doc.raw`, counted in `doc.unsupported`, with a loss message.
+- There is no paper/model split: every entity in ENTITIES becomes a model entity. Paper-space entities from another program land in the model drawing.
+
+**What exists to build on (not to replace):**
+- `openSheetView(i)` — frames the canvas on a generated sheet and shows a bar with "plot this sheet".
+- `plotOneSheet(i)` — plots one sheet through `plotPDFSheets`.
+- `sheetBox(sh)` — the sheet's box in model units.
+- `sheetChrome(el, onClose)` — chrome for a sheet dialog.
+- `dxfSaveSheet(nm, text, allowLoss, rep)` — the DXF save dialog.
+- `drawPaper(g, s, a)` — draws a paper sheet in the app's own renderer with fixed coordinates (46/232/320/436); a visual, not a space.
+
+**Gaps to close for a real paper space:**
+1. A layout model (name, paper size A0-A4, orientation, margins, plot settings) that saves and reopens with the file.
+2. A paper-space coordinate system and the three transforms (model -> paper -> screen) with viewports holding their own pan/zoom/scale.
+3. Viewport entities: create, move, resize, scale, each referencing model entities (no copies).
+4. Undo/redo over every layout operation.
+5. Gesture routing: sheet gestures vs viewport gestures vs model gestures.
+6. DXF: write LAYOUT + VIEWPORT with real values, or state the limitation plainly; read them back instead of discarding.
+7. The plot path must consume the new transform (and that is what fixes the A3 title block size).
+8. Language table entries for every new string in ar/en/fr.
