@@ -60,7 +60,9 @@ async function run(edition, port) {
  }
  ok(P("top bar has a Save button right after the centre button then Share (RC72g)"), (await E("(()=>{const ids=[...document.querySelectorAll('button.ico')].map(b=>b.id);const i=ids.indexOf('b_save');return i>0&&ids[i-1]==='b_fit'&&ids[i+1]==='b_sharedxf'})()")) === true);
  await E("window.__dlc=0;const _c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download)window.__dlc++;else _c.call(this)};document.getElementById('b_save').click();1"); await sleep(400);
- ok(P("tapping Save downloads the DXF (" + (await E("window.__dlc")) + ")"), edition === "trial" ? true : (await E("window.__dlc")) >= 1);
+ if (await E("!!document.getElementById('expname')")) { await E("document.querySelectorAll('#wiz button')[0].click();1"); await sleep(1600); }
+ if (await E("!!document.getElementById('chk_save')")) { await E("document.getElementById('chk_save').click();1"); await sleep(400); }
+ ok(P("tapping Save asks for a name, passes the pre-save check and downloads the DXF (" + (await E("window.__dlc")) + ")"), edition === "trial" ? true : (await E("window.__dlc")) >= 1);
  if (edition === "full") { await E("APP.doc.ents.length=0;APP.doc.layers={'0':{color:7}};APP.doc.layer('A',3);APP.doc.cur='0';APP.doc.add({t:'LINE',a:[0,0],b:[10,0],layer:'A'});APP.doc.add({t:'LINE',a:[0,0],b:[10,0],layer:'A'});APP.doc.add({t:'LINE',a:[2,0],b:[4,0],layer:'A'});APP.doc.add({t:'LINE',a:[5,0],b:[15,0],layer:'A'});1");
   ok(P("top bar has the clean-duplicates button after Share"), (await E("(()=>{const ids=[...document.querySelectorAll('button.ico')].map(b=>b.id);const i=ids.indexOf('b_dedupe');return i>0&&ids[i-1]==='b_sharedxf'&&ids[i+1]==='b_undo'})()")) === true);
   await E("document.getElementById('b_dedupe').click()"); await sleep(300); ok(P("clean removes 2 of 4 lines (exact duplicate + contained), keeps the partial overlap"), (await E("APP.doc.ents.length")) === 2);

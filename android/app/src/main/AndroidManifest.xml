@@ -1,90 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-  <uses-permission android:name="android.permission.INTERNET"/>  <!-- RC72k.1: the licence gate and the heartbeat need it in every flavour -->
+  <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true" android:theme="@android:style/Theme.Material.NoActionBar">
-    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
+    <!-- 0.31.335: serves exactly one file, the verified update APK in the app cache, to Android's installer. -->
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|fontScale|layoutDirection|locale|touchscreen" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-          <intent-filter>
-        <action android:name="android.intent.action.VIEW"/>
-        <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content"/>
-        <data android:scheme="file"/>
-        <data android:mimeType="application/acad"/>
-        <data android:mimeType="application/autocad"/>
-        <data android:mimeType="application/x-autocad"/>
-        <data android:mimeType="application/x-acad"/>
-        <data android:mimeType="application/autocad_dwg"/>
-        <data android:mimeType="application/dwg"/>
-        <data android:mimeType="application/x-dwg"/>
-        <data android:mimeType="image/vnd.dwg"/>
-        <data android:mimeType="image/x-dwg"/>
-        <data android:mimeType="application/dxf"/>
-        <data android:mimeType="application/x-dxf"/>
-        <data android:mimeType="image/vnd.dxf"/>
-        <data android:mimeType="image/x-dxf"/>
-      </intent-filter>
+      <!-- RC144 (his report: the app does not show up in "Open with" for DXF/DWG). Android matches every <data>
+           element of one filter together, so a filter that carries pathPatterns cannot also match a content:// URI
+           by mime type alone. The drawing types are split: one filter for a real file path (file://), one for the
+           mime types a file manager or a share sheet sends (content://), and the share action. -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content"/>
-        <data android:scheme="file"/>
-        <data android:host="*"/>
-        <data android:mimeType="*/*"/>
-        <data android:pathPattern=".*\\.dwg"/>
-        <data android:pathPattern=".*\\..*\\.dwg"/>
-        <data android:pathPattern=".*\\..*\\..*\\.dwg"/>
-        <data android:pathPattern=".*\\.DWG"/>
-        <data android:pathPattern=".*\\..*\\.DWG"/>
-        <data android:pathPattern=".*\\..*\\..*\\.DWG"/>
-        <data android:pathPattern=".*\\.dxf"/>
-        <data android:pathPattern=".*\\..*\\.dxf"/>
-        <data android:pathPattern=".*\\..*\\..*\\.dxf"/>
-        <data android:pathPattern=".*\\.DXF"/>
-        <data android:pathPattern=".*\\..*\\.DXF"/>
-        <data android:pathPattern=".*\\..*\\..*\\.DXF"/>
-      </intent-filter>
-      <intent-filter>
-        <action android:name="android.intent.action.SEND"/>
-        <category android:name="android.intent.category.DEFAULT"/>
-        <data android:mimeType="application/acad"/>
-        <data android:mimeType="application/autocad"/>
-        <data android:mimeType="application/x-autocad"/>
-        <data android:mimeType="application/x-acad"/>
-        <data android:mimeType="application/autocad_dwg"/>
-        <data android:mimeType="application/dwg"/>
-        <data android:mimeType="application/x-dwg"/>
-        <data android:mimeType="image/vnd.dwg"/>
-        <data android:mimeType="image/x-dwg"/>
-        <data android:mimeType="application/dxf"/>
-        <data android:mimeType="application/x-dxf"/>
-        <data android:mimeType="image/vnd.dxf"/>
-        <data android:mimeType="image/x-dxf"/>
-      </intent-filter>
-      <intent-filter>
-        <action android:name="android.intent.action.VIEW"/>
-        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="content"/>
         <data android:scheme="file"/>
         <data android:host="*"/>
         <data android:mimeType="*/*"/>
-        <data android:pathPattern=".*\\.lsp"/>
-        <data android:pathPattern=".*\\..*\\.lsp"/>
-        <data android:pathPattern=".*\\..*\\..*\\.lsp"/>
-        <data android:pathPattern=".*\\.LSP"/>
-        <data android:pathPattern=".*\\..*\\.LSP"/>
-        <data android:pathPattern=".*\\..*\\..*\\.LSP"/>
+        <data android:pathPattern=".*\\..*dxf"/>
+        <data android:pathPattern=".*\\..*DXF"/>
+        <data android:pathPattern=".*\\..*dwg"/>
+        <data android:pathPattern=".*\\..*DWG"/>
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/dxf"/>
+        <data android:mimeType="application/x-dxf"/>
+        <data android:mimeType="image/vnd.dxf"/>
+        <data android:mimeType="image/x-dxf"/>
+        <data android:mimeType="application/dwg"/>
+        <data android:mimeType="application/x-dwg"/>
+        <data android:mimeType="image/vnd.dwg"/>
+        <data android:mimeType="image/x-dwg"/>
+        <data android:mimeType="application/acad"/>
+        <data android:mimeType="application/autocad"/>
+        <data android:mimeType="application/x-autocad"/>
+        <data android:mimeType="application/x-acad"/>
+        <data android:mimeType="application/autocad_dwg"/>
+        <data android:mimeType="application/octet-stream"/>
+      </intent-filter>
+      <!-- RC170: the shared package is .osa; .osacad still opens, and .osa.zip is the same file when a channel
+           refuses the extension. One filter for the path, one for the mime, one for sharing. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="content"/>
+        <data android:scheme="file"/>
+        <data android:host="*"/>
+        <data android:mimeType="*/*"/>
+        <data android:pathPattern=".*\\.osa"/>
+        <data android:pathPattern=".*\\.OSA"/>
+        <data android:pathPattern=".*\\.osacad"/>
+        <data android:pathPattern=".*\\.OSACAD"/>
+        <data android:pathPattern=".*\\.osa\\.zip"/>
+        <data android:pathPattern=".*\\.OSA\\.ZIP"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/x-osacad"/>
+        <data android:mimeType="application/vnd.osacad"/>
+      </intent-filter>
+      <!-- RC171: a .osa.zip is a zip, so Android offers the zip apps. These two filters put OSACAD in the same
+           chooser: one for a real file path ending .osa.zip, one for a content:// URI from WhatsApp/Drive, where
+           the path is opaque and only the mime type (application/zip) can be matched. -->
+      <intent-filter android:priority="10">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="content"/>
+        <data android:scheme="file"/>
+        <data android:host="*"/>
+        <data android:mimeType="application/zip"/>
+        <data android:pathPattern=".*\\.osa\\.zip"/>
+        <data android:pathPattern=".*\\.OSA\\.ZIP"/>
+      </intent-filter>
+      <intent-filter android:priority="10">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="content"/>
+        <data android:mimeType="application/zip"/>
+      </intent-filter>
+      <intent-filter>
         <action android:name="android.intent.action.SEND"/>
         <category android:name="android.intent.category.DEFAULT"/>
-        <data android:mimeType="application/x-lisp"/>
-        <data android:mimeType="text/x-lisp"/>
-        <data android:mimeType="application/lisp"/>
-        <data android:mimeType="application/x-autolisp"/>
+        <data android:mimeType="application/zip"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/x-osacad"/>
+        <data android:mimeType="application/vnd.osacad"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/dxf"/>
+        <data android:mimeType="application/x-dxf"/>
+        <data android:mimeType="image/vnd.dxf"/>
+        <data android:mimeType="image/x-dxf"/>
+        <data android:mimeType="application/dwg"/>
+        <data android:mimeType="application/x-dwg"/>
+        <data android:mimeType="image/vnd.dwg"/>
+        <data android:mimeType="image/x-dwg"/>
+        <data android:mimeType="application/acad"/>
+        <data android:mimeType="application/autocad"/>
+        <data android:mimeType="application/x-autocad"/>
+        <data android:mimeType="application/x-acad"/>
+        <data android:mimeType="application/autocad_dwg"/>
+        <data android:mimeType="application/octet-stream"/>
       </intent-filter>
     </activity>
-      <service android:name=".DwgService" android:process=":dwg" android:exported="false"/>
   </application>
 </manifest>

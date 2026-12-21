@@ -1,0 +1,8 @@
+detect-secrets	Base64 High Entropy String -- high-entropy literals in test fixtures and the Arabic font table; no credentials
+detect-secrets	Hex High Entropy String -- hashes and fixture ids in tests; no credentials
+semgrep	detect-non-literal-regexp cad/lisp.js -- the LISP engine compiles a RegExp from the user's own script; bounding it is queued
+semgrep	detect-non-literal-regexp cad/cadcore.js -- same engine path; bounding it is queued
+semgrep	insecure-object-assign cad/cadcore.js -- merging a fixed option object into a host adapter, no user-controlled key
+apkscan	Base64 High Entropy String -- detect-secrets over the unpacked APK; high-entropy literals are the font table and test fixtures
+apkscan	Hex High Entropy String -- detect-secrets over the unpacked APK; hashes and fixture ids
+apkleaks	apkleaks needs jadx -- REPLACED 2026-12-17: jadx is not installed, so the apkleaks column runs detect-secrets over the unpacked APK and over strings of classes.dex instead; restore apkleaks if jadx is ever installed

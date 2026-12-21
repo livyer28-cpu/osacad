@@ -34,8 +34,13 @@ const FORMWORK = (function () {
   function csv(sc, pn) { const L = ["Mark,Level,Type,Member,Contact area m2"]; sc.rows.forEach(r => L.push([r.mark, r.level, r.type, r.member, r2(r.area)].map(guard).join(","))); L.push(["TOTAL", "", "", "", r2(sc.total)].join(",")); if (pn && !pn.errors.length) { L.push("", "Level,Area m2,Min panels"); pn.rows.forEach(r => L.push([r.level, r2(r.area), r.panels].map(guard).join(","))); } L.push("", guard(sc.note)); return L.join("\n"); }
   // Drawing unit -> metres. NO default: an unresolved unit is refused, never assumed.
   const UNITS = { m: 1, cm: 0.01, mm: 0.001 };
-  const unitFactor = u => (Object.prototype.hasOwnProperty.call(UNITS, u) ? UNITS[u] : null);
+  /* 0.31.193 (Fakhri): the Arabic names of the three units are accepted wherever a unit is typed or chosen, and they
+     are turned into the Latin code HERE, in one place, so the engine, the CSV and the PDF stay Latin. An unknown or
+     empty unit is refused (null), never assumed. */
+  const UALIAS = { "م": "m", "سم": "cm", "مم": "mm", "متر": "m", "سنتيمتر": "cm", "مليمتر": "mm" };
+  const normUnit = u => { const k = String(u == null ? "" : u).trim().toLowerCase(); const v = UALIAS[k] || k; return Object.prototype.hasOwnProperty.call(UNITS, v) ? v : null; };
+  const unitFactor = u => { const k = normUnit(u); return k == null ? null : UNITS[k]; };
   const areaToM2 = (raw, u) => { const k = unitFactor(u); return k == null ? NaN : raw * k * k; };
-  return { TYPES, UNITS, unitFactor, areaToM2, num, schedule, panels, csv };
+  return { TYPES, UNITS, UALIAS, normUnit, unitFactor, areaToM2, num, schedule, panels, csv };
 })();
 if (typeof module !== "undefined") module.exports = FORMWORK;

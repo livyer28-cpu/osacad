@@ -10,8 +10,10 @@ const URL = "file://" + __dirname + "/cad.html";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("PASS " + n); } else { fail++; console.log("FAIL " + n + (x ? " :: " + x : "")); } };
-const OPEN = ["LINE", "PLINE", "DIMFREE", "dimstyle", "lisp", "COPY", "MOVE", "ROTATE", "MIRROR", "OFFSET", "MATCHPROP", "erase", "open", "SELECT", "WINDOW", "boxsel", "fit", "zin", "zout", "snap", "undo", "redo", "settings", "layers", "props", "guide", "about", "licw"];
-const DRAW_SHUT = ["CIRCLE", "ARC", "ELLIPSE", "RECTANG", "POLYGON", "HATCH", "TEXT"];
+// Policy correction for 0.31.189: drawing, editing and basic measurements are free.
+// VOL is quantity/takeoff and remains Pro-only, together with trade modes and 3D.
+// CHANGES.md fixes the free LISP cap at 3 runs.
+const PRO_ONLY = ["VOL", "trade", "profile", "survey", "wallqty", "stake", "boq", "qtytable", "takeoff", "rebar", "formwork", "mats", "zones", "handover", "report", "v3d"];
 const TRADE = ["trade", "profile", "survey", "wallqty", "stake", "boq", "qtytable", "takeoff", "rebar", "formwork", "mats", "zones", "handover", "report"];
 (async () => {
   const PROF = "/tmp/prof_st_" + process.pid; fs.rmSync(PROF, { recursive: true, force: true });
@@ -31,31 +33,29 @@ const TRADE = ["trade", "profile", "survey", "wallqty", "stake", "boq", "qtytabl
   await go(); await E("try{localStorage.clear()}catch(e){};1"); await go();
   ok("the lock is on in this build (full edition, licence bridge present)", await E("licEnabled()===true"));
   let a = JSON.parse(await E("JSON.stringify((()=>{const all=" + UNIVERSE + ";const free=all.filter(x=>!window.__LK(x));return {n:all.length,free:free,locked:all.filter(x=>window.__LK(x))};})())"));
-  const EXPECT = OPEN.concat(["layers_view"]); /* layers_view is a panel, never a tool: the lock must not hide it */
-  const missing = EXPECT.filter(x => a.free.includes(x) === false && a.locked.concat(a.free).includes(x)), extra = a.free.filter(x => !EXPECT.includes(x));
-  ok("A: every id on the agreed open list that exists in the build is open", missing.length === 0, "missing=" + JSON.stringify(missing));
-  ok("A: nothing outside the open list is open", extra.length === 0, "extra=" + JSON.stringify(extra));
-  ok("A: no paid code and no trial, so the open list is the whole of what works", await E("window.__licPaid()===false && window.__licTrial()===false"));
-  const tapA = await E("(async()=>{const r={};setTool('SELECT');for(const id of ['save','takeoff','DIMLIN','rebar']){const b=tool;try{dockRun(id)}catch(e){}await new Promise(x=>setTimeout(x,80));r[id]={tool:tool,changed:tool!==b,msg:(document.getElementById('msg')||{}).textContent||''};}const b2=tool;try{dockRun('MOVE')}catch(e){}await new Promise(x=>setTimeout(x,80));r.MOVE={tool:tool,changed:tool!==b2};return r;})()");
-  ok("A: a tap on a locked tool is refused and says so", tapA.save.changed === false && tapA.takeoff.changed === false && tapA.DIMLIN.changed === false && tapA.rebar.changed === false && /تفعيل/.test(tapA.save.msg), JSON.stringify(tapA));
+  const gotLocked = a.locked.slice().sort(), wantLocked = PRO_ONLY.slice().sort();
+  ok("A: the unpaid build locks exactly VOL, trade/takeoff groups and 3D", JSON.stringify(gotLocked) === JSON.stringify(wantLocked), "locked=" + JSON.stringify(gotLocked));
+  // __licTrial() is intentionally lazy: reading it creates the offline first-open record.
+  // Inspect the storage key here so this assertion does not start the trial as a side effect.
+  ok("A: no paid code and no trial", await E("window.__licPaid()===false && !localStorage.getItem('osacad_trial')"));
+  const tapA = await E("(async()=>{const r={};for(const id of ['VOL','takeoff','rebar']){setTool('SELECT');const b=tool;try{dockRun(id)}catch(e){}await new Promise(x=>setTimeout(x,80));r[id]={tool:tool,changed:tool!==b,msg:(document.getElementById('msg')||{}).textContent||''};}const b2=tool;try{dockRun('MOVE')}catch(e){}await new Promise(x=>setTimeout(x,80));r.MOVE={tool:tool,changed:tool!==b2};return r;})()");
+  ok("A: a tap on a Pro tool is refused and says so", tapA.VOL.changed === false && tapA.takeoff.changed === false && tapA.rebar.changed === false && /تفعيل/.test(tapA.VOL.msg), JSON.stringify(tapA));
   ok("A: a tap on an open tool still activates it", tapA.MOVE.changed === true && tapA.MOVE.tool === "MOVE", JSON.stringify(tapA.MOVE));
-  const shut = JSON.parse(await E("JSON.stringify(" + JSON.stringify(DRAW_SHUT) + ".filter(x=>window.__LK(x)===false))"));
-  ok("A: the rest of the drawing group and TEXT are shut, as the owner corrected on Dec 10", shut.length === 0, JSON.stringify(shut));
   /* تثبيت القياس = the pinning option (ربط القياس) inside شكل القياس. Reachable and switchable without a code,
      and DIMFREE is the tool that uses it. The dimension actually following a moved line is proven at engine level
      by test_associative_dimension.js; here we prove the control is not locked away. */
   const pinA = await E("(async()=>{try{openDimStyle()}catch(e){}await new Promise(x=>setTimeout(x,250));const cb=document.getElementById('assoc_dim_on');const has=!!cb;const dis=cb?cb.disabled:null;if(cb){cb.checked=true;cb.onchange&&cb.onchange();}const on=(typeof assocDimOn==='function')?assocDimOn():null;const w=document.getElementById('dsp');if(w)w.remove();return {has:has,disabled:dis,on:on,dimfreeOpen:window.__LK('DIMFREE')===false};})()");
   ok("A: dimension pinning is reachable and stays on without a code", pinA.has === true && pinA.disabled !== true && pinA.on === true && pinA.dimfreeOpen === true, JSON.stringify(pinA));
   const cmdA = await E("(async()=>{const r={};setTool('SELECT');for(const c of ['DIMLIN','DIST']){const i=document.getElementById('cmd');i.value=c;const b=tool;runCmd();await new Promise(x=>setTimeout(x,120));r[c]={tool:tool,changed:tool!==b,msg:(document.getElementById('msg')||{}).textContent||''};}return r;})()");
-  ok("A: a typed locked command is refused and the tool does not change", cmdA.DIMLIN.changed === false && cmdA.DIST.changed === false && /تفعيل/.test(cmdA.DIMLIN.msg), JSON.stringify(cmdA));
-  ok("A: the open list has no duplicates and is smaller than the locked set", new Set(a.free).size === a.free.length && a.free.length < a.locked.length, "free=" + a.free.length + " locked=" + a.locked.length);
+  ok("A: typed basic measurement commands remain open", cmdA.DIMLIN.changed === true && cmdA.DIST.changed === true, JSON.stringify(cmdA));
+  ok("A: the free set has no duplicate ids and the locked set matches PRO_ONLY", new Set(a.free).size === a.free.length && a.locked.length === PRO_ONLY.length, "free=" + a.free.length + " locked=" + a.locked.length);
 
   /* ---------- B: a month trial started on the device ---------- */
   await E("try{localStorage.clear()}catch(e){};1"); await go();
   await E("try{window.__licTrialStart()}catch(e){};1"); await sleep(300);
   let b = JSON.parse(await E("JSON.stringify((()=>{const all=" + UNIVERSE + ";const free=all.filter(x=>!window.__LK(x));return {trial:window.__licTrial(),paid:window.__licPaid(),ok:window.__licOk(),free:free.length,tradeOpen:['trade','rebar','formwork','mats','zones','handover','report','takeoff','boq'].filter(x=>free.includes(x)),saveOpen:free.includes('save'),lispOpen:free.includes('lisp')};})())"));
   ok("B: the trial is running and is not a paid code", b.trial === true && b.paid === false, JSON.stringify(b));
-  ok("B: the trial opens everything except the trade modes", b.tradeOpen.length === 0 && b.saveOpen === true && b.lispOpen === true && b.free > a.free.length, JSON.stringify(b));
+  ok("B: the trial keeps VOL and trade modes closed", b.tradeOpen.length === 0 && b.saveOpen === true && b.lispOpen === true && b.free === a.free.length, JSON.stringify(b));
   ok("B: LISP runs without the ten-run cap once a trial is running", b.ok === true);
 
   /* ---------- C: an activated record, written where the app reads it (simulated) ---------- */
@@ -71,7 +71,7 @@ const TRADE = ["trade", "profile", "survey", "wallqty", "stake", "boq", "qtytabl
   ok("C: the order button is unchanged and still opens the order link", await E("(async()=>{window.__ordered=null;try{window.__licOrder()}catch(e){}return typeof window.__ordered==='string' && /wa\\.me/.test(window.__ordered);})()"));
 
   /* ---------- the LISP cap constant, and what the cap is keyed on ---------- */
-  ok("the LISP cap is ten runs per program", await E("LISP_CAP===10"));
+  ok("the free LISP cap is three runs, per the 0.31.189 policy", await E("LISP_TRIAL_RUNS===3"));
   ok("the cap is keyed on a hash of the program source", await E("typeof lispSrcHash==='function' && typeof lispUsesOf==='function'"));
   ok("the cap only applies while the build is neither paid nor in trial", await E("typeof lispUsesOf==='function' && typeof window.__licOk==='function'"));
 

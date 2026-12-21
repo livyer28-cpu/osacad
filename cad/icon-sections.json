@@ -1,0 +1,170 @@
+{
+ "note": "0.31.226 icon sheet sections - APPROVED by Fakhri («تمام ترتيب الايقونات ... خليه زى ما هو، رتبه، متحش حاجة تحت حاجة مش تبعها»). The order and the membership here are fixed. Anything added later goes into its own correct section, never appended to the nearest one. The side menu (priority 4 item 42) must use this list, not a second grouping.",
+ "sections": [
+  {
+   "title": "رسم",
+   "tools": [
+    "LINE",
+    "PLINE",
+    "RECTANG",
+    "CIRCLE",
+    "ARC",
+    "ELLIPSE",
+    "POLYGON",
+    "HATCH",
+    "WALL",
+    "TEXT",
+    "cDraw"
+   ]
+  },
+  {
+   "title": "تعديل",
+   "tools": [
+    "MOVE",
+    "COPY",
+    "ROTATE",
+    "MIRROR",
+    "OFFSET",
+    "TRIM",
+    "EXTEND",
+    "FILLET",
+    "CHAMFER",
+    "MATCHPROP",
+    "STRETCH",
+    "BREAK",
+    "LENGTHEN",
+    "ALIGN",
+    "erase",
+    "join",
+    "array",
+    "POLARRAY",
+    "PATHARRAY",
+    "explode"
+   ]
+  },
+  {
+   "title": "قياس وأبعاد",
+   "tools": [
+    "DIST",
+    "AREA",
+    "AREAPTS",
+    "MEASRAD",
+    "MEASDIA",
+    "MEASOBJ",
+    "VOL",
+    "DIM",
+    "DIMLIN",
+    "DIMFREE",
+    "DIMRAD",
+    "DIMDIA",
+    "dimall",
+    "dimtext",
+    "dimstyle",
+    "leveldiff"
+   ]
+  },
+  {
+   "title": "التقاط",
+   "tools": [
+    "snap",
+    "sn_snap",
+    "sn_end",
+    "sn_mid",
+    "sn_cen",
+    "sn_int",
+    "sn_qua",
+    "sn_per",
+    "sn_tan",
+    "sn_ext",
+    "sn_nea",
+    "sn_ortho",
+    "sn_polar"
+   ]
+  },
+  {
+   "title": "مشروع",
+   "tools": [
+    "wizard",
+    "design",
+    "defproj",
+    "bld",
+    "planchat",
+    "proj",
+    "rooms",
+    "room",
+    "levels",
+    "zones"
+   ]
+  },
+  {
+   "title": "كميات وحصر",
+   "tools": [
+    "takeoff",
+    "wallqty",
+    "boq",
+    "qtytable",
+    "rebar",
+    "formwork",
+    "stake",
+    "survey",
+    "sheets",
+    "report",
+    "handover",
+    "mats",
+    "furnlib",
+    "trades",
+    "trade"
+   ]
+  },
+  {
+   "title": "ملفات ومشاركة",
+   "tools": [
+    "open",
+    "save",
+    "savedwg",
+    "savedfiles",
+    "sharedxf",
+    "expkg",
+    "pdfimport",
+    "convert",
+    "plot",
+    "plotwin",
+    "pnote",
+    "photo",
+    "voice",
+    "tasks",
+    "print"
+   ]
+  },
+  {
+   "title": "شاشات وأدوات",
+   "tools": [
+    "settings",
+    "guide",
+    "about",
+    "profile",
+    "sign",
+    "lisp",
+    "fit",
+    "layers",
+    "props",
+    "levels",
+    "cView",
+    "cMod",
+    "cAnn",
+    "more",
+    "eng",
+    "chev",
+    "boxsel",
+    "selbylayer",
+    "zoom",
+    "zoomout",
+    "explain",
+    "design",
+    "dimstyle",
+    "array",
+    "hatch"
+   ]
+  }
+ ]
+}

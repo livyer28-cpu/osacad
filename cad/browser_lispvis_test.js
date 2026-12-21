@@ -24,10 +24,22 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
   const r=JSON.parse(await E("(()=>{const b=document.querySelector('#tray .tb[data-id=\"lisp\"]');if(!b)return JSON.stringify(null);const q=b.getBoundingClientRect(),t=document.getElementById('tray').getBoundingClientRect();return JSON.stringify({l:q.left,r:q.right,tl:t.left,tr:t.right,vw:innerWidth})})()"));
   ok(lg+": LISP in the File ribbon is fully visible without scrolling",r&&r.r-r.l>20&&r.tr-r.tl>100&&r.l>=r.tl-0.5&&r.r<=r.tr+0.5&&r.l>=0&&r.r<=r.vw);
   if(lg==="ar") await shot("design_r9v_lisp_ribbon_ar.png");
-  // 2) the main menu has a quick row with LISP, Convert, About, all visible at the top
+  // 2) the menu button opens «المزيد»: headings, and only what the rail does not carry. The full tool list
+  //    (with its quick row) is one item further in. Corrected 2026-12-15: the old expectation was a 7-button
+  //    quick row straight off the menu button; the quick row now carries 12 entries (13 in the app, which adds
+  //    the licence button) and it lives in the all-tools menu, so the count is read from the page, not fixed.
+  /* 0.31.244: since 0.31.230 the menu button opens the approved sections sheet, and the More sheet has its own entry in the
+     tool tray. The old expectation here was the More sheet straight off the menu button, which is no longer the design. */
   await E("document.getElementById('menubtn').click();1");await sleep(300);
-  const q=JSON.parse(await E("JSON.stringify([...document.querySelectorAll('#quickrow .quick')].map(b=>{const x=b.getBoundingClientRect();return {id:b.dataset.q,l:x.left,r:x.right,t:x.top,b:x.bottom,vw:innerWidth,vh:innerHeight}}))"));
-  ok(lg+": menu quick row shows Design, LISP, Convert, Sign, Profile, About, Guide inside the screen",q.length===7&&q.every(x=>x.l>=0&&x.r<=x.vw&&x.t>=0&&x.b<=x.vh)&&q.map(x=>x.id).join()==="design,lisp,convert,sign,profile,about,guide");
+  const sm=JSON.parse(await E("JSON.stringify((()=>{const w=document.getElementById('wiz');if(!w)return null;const hd=w.querySelector('h2');const secs=[...w.querySelectorAll('div')].filter(d=>d.id&&d.id.indexOf('sect_h_')===0).length;return {ver:w.getAttribute('data-ver'),hd:hd?hd.textContent.trim():'',secs,hasMore:!!document.getElementById('sect_more'),tools:w.querySelectorAll('button[id^=sect_]').length}})())"));
+  ok(lg+": the menu button opens the sections sheet ("+(sm?sm.ver:"none")+", sections "+ (sm?sm.secs:0) +")",!!sm&&sm.ver==="sectmenu"&&sm.hd.length>0&&sm.secs>=6&&sm.hasMore&&sm.tools>=20);
+  await E("(()=>{const c=document.getElementById('sect_close');if(c)c.click();return 1})()");await sleep(200);
+  await E("openMoreMenu();1");await sleep(300);
+  const sh=JSON.parse(await E("JSON.stringify((()=>{const w=document.getElementById('wiz');if(!w)return null;const hd=w.querySelector('h2');const secs=[...w.querySelectorAll('div')].map(d=>d.textContent.trim()).filter(x=>/ملفاتي|تحويل|مساعدة|My files|Convert|Help|Mes fichiers|Convertir|Aide/.test(x));return {ver:w.getAttribute('data-ver'),hd:hd?hd.textContent.trim():'',secs,items:[...w.querySelectorAll('button')].map(b=>b.id)}})())"));
+  ok(lg+": the More sheet has its own headings and its items",!!sh&&sh.ver==="moresheet"&&sh.hd.length>0&&sh.secs.length>=3&&sh.items.includes("more_alltools"));
+  await E("document.getElementById('more_alltools').click();1");await sleep(300);
+  const q=JSON.parse(await E("JSON.stringify([...document.querySelectorAll('#quickrow .quick')].filter(b=>b.style.display!=='none').map(b=>{const x=b.getBoundingClientRect();return {id:b.dataset.q,l:x.left,r:x.right,t:x.top,b:x.bottom,vw:innerWidth,vh:innerHeight}}))"));
+  ok(lg+": the all-tools quick row shows its entries (Design, LISP, Convert, Sign, Profile, About, Guide among them) inside the screen",q.length>=12&&q.every(x=>x.l>=0&&x.r<=x.vw&&x.t>=0&&x.b<=x.vh)&&["design","lisp","convert","sign","profile","about","guide"].every(k=>q.some(x=>x.id===k)));
   if(lg==="ar") await shot("design_r9v_lisp_menu_ar.png"); else await shot("design_r9v_lisp_menu_en.png");
   await E("document.querySelector('#quickrow [data-q=\"lisp\"]').click();1");await sleep(200);
   ok(lg+": tapping the menu LISP button opens the LISP panel",(await E("!!document.getElementById('lispp')"))===true);

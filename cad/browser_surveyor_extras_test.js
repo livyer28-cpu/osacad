@@ -39,7 +39,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
   await feed("ID,E,N,Z\nP1,1000.5,2000.25,10\nP2,1010,2000,11\nP3,1010,2010,12\n","pts.csv");await sleep(300);
   ok(L+": calc button has its own id",(await E("!!document.getElementById('a_points_calc')"))===true);
   if(L==="en"){await shot("pts_file_en.png");}
-  await btn("^Back$|رجوع|Retour");await sleep(100);
+  await btn("^(Back|Close|رجوع|إغلاق|Retour|Fermer)$");await sleep(100);
   ok(L+": levelling screen opens",(await btn("Levelling closure|قفل الميزانية|Fermeture de nivellement"))===1);await sleep(100);
   const F={text:"1.500,0.800\n1.200,1.700\n0.900,1.100",s:"100",e:"100.030",tol:"0.05",corr:"yes"};for(const k in F)await setv("f_lev_"+k,F[k]);
   await btn("Calculate|احسب|Calcul");const lo=await out();

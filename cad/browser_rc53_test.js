@@ -50,7 +50,7 @@ async function run(edition, port) {
    activation connection), so connect-src now names exactly the two licence origins and nothing else. The security
    meaning is kept and made narrower: no other remote origin anywhere in the policy, the two licence origins appear
    only in connect-src, and the remote stop switch is still gone. */
- const LIC_ORIGINS = ["https://osa-licence.netlify.app", "https://mgkjynftnixgozjgxdzg.supabase.co"];
+const LIC_ORIGINS = ["https://osacad-licence.19lmiw.workers.dev", "https://mgkjynftnixgozjgxdzg.supabase.co"];
  const directives = meta.split(";").map(d => d.trim()).filter(Boolean);
  const connectSrc = (directives.find(d => /^connect-src\b/.test(d)) || "");
  const otherDirs = directives.filter(d => !/^connect-src\b/.test(d)).join(";");

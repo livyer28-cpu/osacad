@@ -16,9 +16,9 @@ let FAILS = 0; const ok = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); 
  const tapAt = async (x, y) => { await tp("touchStart", x, y); await sleep(60); await tp("touchEnd", x, y); };
  await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 411, height: 836, deviceScaleFactor: 2, mobile: true });
  await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__NOSIGN=1;" });
- await send("Page.navigate", { url: URL }); await sleep(900);
+ await send("Page.navigate", { url: URL }); await sleep(900); await E("window.__lispPickAll=1;1");
  await E("localStorage.clear();localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));1");
- await send("Page.navigate", { url: URL }); await sleep(1000);
+ await send("Page.navigate", { url: URL }); await sleep(1000); await E("window.__lispPickAll=1;1");
  await E("__lz('engine');setLang('ar');1");
  await E("window.__says=[];new MutationObserver(()=>{const t=document.getElementById('msg').textContent;if(window.__says[window.__says.length-1]!==t)window.__says.push(t)}).observe(document.getElementById('msg'),{childList:true,characterData:true,subtree:true});1");
 

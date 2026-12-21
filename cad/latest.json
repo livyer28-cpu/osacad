@@ -1,0 +1,10 @@
+{
+  "versionCode": 540,
+  "versionName": "0.31.512",
+  "apk": "https://osacad-licence.19lmiw.workers.dev/osacad/latest.apk",
+  "size": 2532303,
+  "sha256": "d00877feb5a84e6f476e1152e488d86cea57961a16fc17894fb8078bceeeb8dd",
+  "notes_ar": "الطباعة بقت كل لوحة على صفحة لوحدها والنصوص كلها موجودة. قائمة اللوحات بتفتح اللوحة وبتحتها زرار يطبعها لوحدها. مراجعة المشروع جوه التطبيق. كادر العنوان فيه التاريخ والمقياس ومكان التوقيع. التوزيع بقى جوه الباكدج، ورسالة الحفظ بتقول مكانه الصح، والمدقق بيعرض بصمة التوزيع. شريط الأدوات بقى بيتظبط على المساحة بين الشريطين وبيسكرول جواه.",
+  "notes_en": "Plotting now puts every sheet on its own page with all text. The sheets list opens a sheet with its own plot button. In-app project review. The title block carries date, scale and signature places. The layout travels inside the package, the save message says where it really lives, and the verifier reports the layout fingerprint. The rail fits the space between the bars and scrolls inside it.",
+  "released_at": "2026-12-20T10:50:00Z"
+}

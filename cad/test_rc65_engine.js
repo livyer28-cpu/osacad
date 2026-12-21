@@ -12,8 +12,11 @@ d.layers.B.lock = true; { const r = d.selectLayer("B"); ok("locked layer: nothin
 d.layers.B.lock = false; d.layers.B.off = true; ok("off layer is skipped", d.selectLayer("B").why === "off"); d.layers.B.off = false; d.layers.B.frz = true; ok("frozen layer is skipped", d.selectLayer("B").why === "frozen");
 { let m = ""; try { d.selectLayer("NOPE"); } catch (e) { m = e.message; } ok("unknown layer is an error", /unknown layer: NOPE/.test(m)); }
 const dd = new C.Doc(); const out = dd.dimAligned([0, 0], [10, 0], 3); const tx = dd.ents.find(e => e.t === "TEXT"), h0 = tx.h, p0 = tx.p.slice(), nEnt = dd.ents.length, lines0 = JSON.stringify(dd.ents.filter(e => e.t === "LINE"));
-dd.dimTextEdit(tx.id, { h: 2.5, dx: 1, dy: -0.5 });
-ok("dimension text: height set to 2.5", dd.get(tx.id).h === 2.5 && h0 !== 2.5);
+/* 0.31.252: the check set the height to 2.5 and required that it CHANGED - but 2.5 is the RC92 default now (cadcore.js:
+   2.5 mm in the drawing's own units), so h0 was already 2.5 and the check could never be true. It sets 4.0 instead: the
+   point of the check is that dimTextEdit applies a new height, not which number it was. */
+dd.dimTextEdit(tx.id, { h: 4.0, dx: 1, dy: -0.5 });
+ok("dimension text: height set to 4.0", dd.get(tx.id).h === 4.0 && h0 !== 4.0);
 ok("dimension text: moved by (1, -0.5)", Math.abs(dd.get(tx.id).p[0] - (p0[0] + 1)) < 1e-12 && Math.abs(dd.get(tx.id).p[1] - (p0[1] - 0.5)) < 1e-12);
 ok("dimension lines are untouched and no entity added (not associative)", JSON.stringify(dd.ents.filter(e => e.t === "LINE")) === lines0 && dd.ents.length === nEnt);
 dd.undo(); ok("undo restores height and position", dd.get(tx.id).h === h0 && dd.get(tx.id).p[0] === p0[0]);

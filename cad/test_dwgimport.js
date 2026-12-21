@@ -18,8 +18,8 @@ ok(r.report.mappedTotal === 4 && r.report.notCarriedTotal === 0 && r.report.tota
 r = D.toDoc(DB([ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } })], { INSUNITS: 0 }), 0);
 ok(!r.report.units.stated && r.doc.insunits === 0 && /not stated/.test(r.report.loss.join("|")), "units 0 reported as not stated, nothing assumed");
 ok(/\$INSUNITS\n\s*70\n0\n/.test(C.toDXF(r.doc, { allowLoss: true })), "DXF keeps INSUNITS 0 when the file states none");
-r = D.toDoc(DB([ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: NaN, y: 1 } }), ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1e12, y: 1 } }), ENT("CIRCLE", { center: { x: 0, y: 0, z: 0 }, radius: -1 }), ENT("ARC", { center: { x: 0, y: 0, z: 0 }, radius: 1, startAngle: 0, endAngle: 1, extrusionDirection: { x: 0, y: 1, z: 0 } }), ENT("LINE", { isVisible: false, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } }), ENT("XLINE", {}), ENT("HATCH", { ownerBlockRecordSoftId: "50" })]), 0);
-ok(r.doc.ents.length === 0 && r.report.notCarriedTotal === 7 && r.report.total === 7, "bad numbers, tilted plane, hidden, unsupported, paper space: all 7 counted not carried, 0 mapped");
+r = D.toDoc(DB([ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: NaN, y: 1 } }), ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1e12, y: 1 } }), ENT("CIRCLE", { center: { x: 0, y: 0, z: 0 }, radius: -1 }), ENT("ARC", { center: { x: 0, y: NaN, z: 0 }, radius: 1, startAngle: 0, endAngle: 1 }), ENT("LINE", { isVisible: false, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } }), ENT("XLINE", {}), ENT("HATCH", { ownerBlockRecordSoftId: "50" })]), 0);
+ok(r.doc.ents.length === 0 && r.report.notCarriedTotal === 7 && r.report.total === 7, "bad numbers, hidden, unsupported, paper space: all 7 counted not carried, 0 mapped");
 ok(Object.keys(r.report.notCarried).some(k => /XLINE/.test(k)) && Object.keys(r.report.notCarried).some(k => /HATCH \(not in model space\)/.test(k)), "not carried listed by type name");
 ok(/not carried into the drawing or the DXF you save/.test(r.doc.loss.join("|")), "loss line says not carried into the saved DXF");
 r = D.toDoc(DB([ENT("LINE", { colorIndex: 1, lineType: "DASHED", lineweight: 50, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } })]), 4);
@@ -39,8 +39,12 @@ const hb = s => Uint8Array.from(Buffer.from(s)); ok(D.isHeader(hb("AC1015xxxx"))
   ok(q.doc.ents.length === 1 && q.doc.ents[0].t === "INSERT" && q.doc.ents[0].s === 2 && near(q.doc.ents[0].rot, 90) && q.doc.blocks.B1.base[0] === 1 && q.doc.blocks.B1.ents.length === 1 && q.doc.blocks.B1.ents[0].id === undefined, "INSERT scale 2 rotation 90 and block base point carried, block entities have no ids");
   ok(q.report.notCarriedInBlocks["in block B1: XLINE"] === 1 && /1 entities inside carried blocks not carried/.test(q.doc.loss.join("|")), "unsupported entity inside a carried block is listed as loss");
   const flat = C.loadDXF(C.toDXF(q.doc, { allowLoss: true })); ok(Object.keys(flat.blocks).join() === "B1" && flat.ents[0].t === "INSERT" && flat.ents[0].s === 2, "block and INSERT survive a DXF round trip");
-  const bad = [[{ name: "BARC", xScale: 2, yScale: 1, zScale: 1 }, "non-uniform with an ARC in the block"], [{ xScale: 0, yScale: 1, zScale: 1 }, "zero scale"], [{ columnCount: 2 }, "array"], [{ name: "MISSING" }, "not found"], [{ name: "bad:name" }, "cannot be kept"]];
+  const bad = [[{ name: "BARC", xScale: 2, yScale: 1, zScale: 1 }, "non-uniform with an ARC in the block"], [{ xScale: 0, yScale: 1, zScale: 1 }, "zero scale"], [{ columnCount: 2 }, "array"], [{ name: "MISSING" }, "not found"]];
   bad.forEach(([o, w]) => { const r2 = D.toDoc(mk([INS(o)], [b1, BLK("BARC", [ENT("ARC", { center: { x: 0, y: 0, z: 0 }, radius: 1, startAngle: 0, endAngle: 1 })]), BLK("bad:name", [ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 0 } })])]), 0); ok(r2.doc.ents.length === 0 && r2.report.notCarriedTotal === 1 && (/ARC|zero/.test(w) || Object.keys(r2.doc.blocks).length === 0), "INSERT refused and listed: " + w); });
+  /* 0.31.361: a block name with a character the saved format refuses is cleaned, not dropped - the name is a label. */
+  { const rq = D.toDoc(mk([INS({ name: "bad:name" })], [BLK("bad:name", [ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 0 } })])]), 0);
+    ok(rq.doc.ents.length === 1 && rq.report.notCarriedTotal === 0, "an INSERT whose block name has a refused character is carried, not dropped");
+    ok(/block names were adjusted/.test(rq.doc.loss.join("|")), "and the rename is reported rather than silent"); }
   // non-uniform INSERT: expanded into plain geometry at the exact affine map (hand-computed expectations)
   { const bn = BLK("NU", [ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 2, y: 0 } }), ENT("CIRCLE", { center: { x: 1, y: 1, z: 0 }, radius: 1 }), ENT("LWPOLYLINE", { flag: 512, vertices: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }] })], { x: 1, y: 0, z: 0 });
     const run = o => D.toDoc(mk([INS(Object.assign({ name: "NU", xScale: 2, yScale: 3, zScale: 1, rotation: Math.PI / 2 }, o))], [bn]), 0);
@@ -57,10 +61,28 @@ const hb = s => Uint8Array.from(Buffer.from(s)); ok(D.isHeader(hb("AC1015xxxx"))
   q = D.toDoc(mk([INS({ attribs: [{}, {}] })], [b1]), 0); ok(q.doc.ents.length === 1 && /2 attribute values on inserted blocks are not kept/.test(q.doc.loss.join("|")), "attribute values on an INSERT are reported, geometry kept");
   q = D.toDoc(mk([INS({ isVisible: false })], [b1]), 0); ok(q.doc.ents.length === 0, "hidden INSERT not carried");
     const MT = (o) => ENT("MTEXT", Object.assign({ handle: "C1", insertionPoint: { x: 5, y: 6, z: 0 }, textHeight: 2.5, rectWidth: 40, attachmentPoint: 1, drawingDirection: 5, text: "Hello\\Pworld \\Cx", lineSpacingStyle: 1, lineSpacing: 1, backgroundFill: 0, columnType: 0, direction: { x: 1, y: 0, z: 0 }, rotation: 0 }, o));
-  q = D.toDoc(DB([MT({})]), 0); ok(q.doc.raw.length === 1 && q.doc.ents.length === 0 && q.report.mappedTotal === 1 && q.doc.raw[0].pairs.find(p => p[0] === 1)[1] === "Hello\\Pworld \\Cx", "MTEXT kept natively as a DXF record, text and format codes unchanged, nothing flattened to TEXT");
-  q.doc.loss.length || ok(true, "no loss line for a kept MTEXT"); ok(C.loadDXF(C.toDXF(q.doc, { allowLoss: true })).unsupported.MTEXT === 1, "kept MTEXT survives a DXF save and re-read as an MTEXT record");
-  [[{ text: "x".repeat(251) }, "over 250 characters"], [{ rotation: 0.5 }, "rotated"], [{ direction: { x: 2, y: 0, z: 0 } }, "direction not unit"], [{ direction: { x: 0.6, y: 0, z: 0.8 } }, "direction out of plane"], [{ direction: { x: 0, y: 1, z: 0 }, rotation: 0.5 }, "rotation disagrees with direction"], [{ backgroundFill: 1 }, "background fill"], [{ columnType: 1 }, "columns"], [{ attachmentPoint: 12 }, "bad attachment"], [{ textHeight: 0 }, "zero height"]].forEach(([o, w]) => { const r4 = D.toDoc(DB([MT(o)]), 0); ok(r4.doc.raw.length === 0 && r4.doc.ents.length === 0 && r4.report.notCarriedTotal === 1, "MTEXT refused and listed, never flattened: " + w); });
-  { const c = Math.cos(Math.PI / 6), sn = Math.sin(Math.PI / 6); [[{ direction: { x: 0, y: 1, z: 0 } }, 0, 1], [{ direction: { x: c, y: sn, z: 0 }, rotation: Math.PI / 6 }, c, sn], [{ direction: { x: -1, y: 0, z: 0 }, rotation: Math.PI }, -1, 0]].forEach(([o, ex, ey]) => { const r5 = D.toDoc(DB([MT(o)]), 0); const P = r5.doc.raw[0] && r5.doc.raw[0].pairs; const g11 = P && P.find(p => p[0] === 11), g21 = P && P.find(p => p[0] === 21);
+  /* 0.31.189 (owner's decision of 2026-12-12, in dwgimport.js): MTEXT is now DRAWN as TEXT and editable, and the
+     original MTEXT record travels with the entity in _mt, so the export still writes MTEXT with its codes. The
+     old expectation here was a raw record and no entity, which is no longer the behaviour. */
+  q = D.toDoc(DB([MT({})]), 0); ok(q.doc.raw.length === 0 && q.doc.ents.length === 1 && q.doc.ents[0].t === "TEXT" && q.report.mappedTotal === 1 && q.report.notCarriedTotal === 0 && q.doc.ents[0]._mt.find(p => p[0] === 1)[1] === "Hello\\Pworld \\Cx", "MTEXT drawn as text with its original record kept in _mt, text and format codes unchanged");
+  ok(/MTEXT are drawn at their insertion point/.test(q.doc.loss.join("|")), "the loss line says the MTEXT line layout on screen is approximate");
+  ok(C.loadDXF(C.toDXF(q.doc, { allowLoss: true })).unsupported.MTEXT === 1, "the kept MTEXT is written back as an MTEXT record and re-read as one");
+  { const e2 = q.doc.ents[0]; const keep = e2.s; e2.s = "Edited text"; const be = C.loadDXF(C.toDXF(q.doc, { allowLoss: true })); ok(be.ents.length === 1 && be.ents[0].t === "TEXT" && be.ents[0].s === "Edited text" && !(be.raw || []).length, "an edited text is written as TEXT, never as the old record"); e2.s = keep; }
+  [[{ text: "x".repeat(251) }, "over 250 characters"], [{ rotation: 0.5 }, "rotated"], [{ direction: { x: 2, y: 0, z: 0 } }, "direction not unit"], [{ direction: { x: 0.6, y: 0, z: 0.8 } }, "direction out of plane"], [{ direction: { x: 0, y: 1, z: 0 }, rotation: 0.5 }, "rotation disagrees with direction"], [{ attachmentPoint: 12 }, "bad attachment"], [{ textHeight: 0 }, "zero height"]].forEach(([o, w]) => { const r4 = D.toDoc(DB([MT(o)]), 0); ok(r4.doc.raw.length === 0 && r4.doc.ents.length === 0 && r4.report.notCarriedTotal === 1, "MTEXT refused and listed, never flattened: " + w); });
+  /* 0.31.361: an empty HATCH boundary is skipped quietly - it is nothing to carry, so it must not appear as a row in
+     a list he reads as "things that went wrong". */
+  { const rE = D.toDoc(DB([ENT("HATCH", { solidFill: 1, gradientFlag: 0, hatchStyle: 0, numberOfBoundaryPaths: 1, boundaryPaths: [{ boundaryPathTypeFlag: 1, numberOfEdges: 0, edges: [] }] })]), 0);
+    ok(rE.doc.ents.length === 0 && rE.report.notCarriedTotal === 0 && rE.doc.raw.length === 0, "a HATCH with an empty boundary is skipped, not listed as not carried");
+    ok(rE.report.emptyHatch === 1, "and it is counted quietly in the report's own counter (" + rE.report.emptyHatch + ")"); }
+  /* 0.31.361: a background fill or columns are decoration on the string, so the text is carried and the decoration
+     is reported. On his file that was 963 strings lost for a filled background. */
+  { const r5 = D.toDoc(DB([MT({ backgroundFill: 1 })]), 0);
+    ok(r5.doc.ents.length === 1 && r5.report.notCarriedTotal === 0 && r5.doc.ents[0].t === "TEXT", "MTEXT with a background fill is carried as text, not refused");
+    ok(/background fill/.test(r5.doc.loss.join("|")), "and the fill is reported as not drawn, in the report"); }
+  { const r6 = D.toDoc(DB([MT({ columnType: 2, columnCount: 3 })]), 0);
+    ok(r6.doc.ents.length === 1 && r6.report.notCarriedTotal === 0, "MTEXT laid out in columns is carried as one block of text");
+    ok(/columns/.test(r6.doc.loss.join("|")), "and the column layout is reported as not kept"); }
+  { const c = Math.cos(Math.PI / 6), sn = Math.sin(Math.PI / 6); [[{ direction: { x: 0, y: 1, z: 0 } }, 0, 1], [{ direction: { x: c, y: sn, z: 0 }, rotation: Math.PI / 6 }, c, sn], [{ direction: { x: -1, y: 0, z: 0 }, rotation: Math.PI }, -1, 0]].forEach(([o, ex, ey]) => { const r5 = D.toDoc(DB([MT(o)]), 0); const P = r5.doc.ents[0] && r5.doc.ents[0]._mt; const g11 = P && P.find(p => p[0] === 11), g21 = P && P.find(p => p[0] === 21);
       ok(P && r5.report.notCarriedTotal === 0 && g11 && Math.abs(+g11[1] - ex) < 1e-9 && Math.abs(+g21[1] - ey) < 1e-9, "rotated MTEXT carried with its direction (group 11/21): " + ex.toFixed(3) + "," + ey.toFixed(3));
       const back = C.loadDXF(C.toDXF(r5.doc, { allowLoss: true })); const P2 = back.raw.find(r => r.type === "MTEXT").pairs; ok(Math.abs(+P2.find(p => p[0] === 11)[1] - ex) < 1e-9, "rotated MTEXT direction survives a DXF save and re-read"); }); }
   // SPLINE variants
@@ -87,10 +109,12 @@ const hb = s => Uint8Array.from(Buffer.from(s)); ok(D.isHeader(hb("AC1015xxxx"))
   const many = []; for (let i = 0; i < 2001; i++) { const a = 2 * Math.PI * i / 2001; many.push([100 * Math.cos(a), 100 * Math.sin(a)]); }
   const arcE = EDG(SQ); arcE.edges[1] = { type: 2, center: { x: 10, y: 5 }, radius: 5, startAngle: -Math.PI / 2, endAngle: Math.PI / 2, isCCW: true };
   const no = [["pattern fill, only solid fill is carried", HT([EDG(SQ)], { solidFill: 0 })], ["gradient fill", HT([EDG(SQ)], { gradientFlag: 1 })],
-    ["boundary has arc segments (bulge)", HT([PLB([[0, 0], [10, 0, 0.5], [10, 10], [0, 10]])])], ["boundary polyline is not closed", HT([PLB(SQ, { isClosed: false })])], ["boundary has arc, ellipse or spline edges", HT([arcE])],
+    ["boundary has arc segments (bulge)", HT([PLB([[0, 0], [10, 0, 0.5], [10, 10], [0, 10]])])], ["boundary polyline is not closed", HT([PLB(SQ, { isClosed: false })])], ["boundary has arc, ellipse or spline edges that could not be read", HT([{ boundaryPathTypeFlag: 1, numberOfEdges: 3, edges: [{ type: 2 }, { type: 1, start: { x: 0, y: 0 }, end: { x: 1, y: 0 } }, { type: 1, start: { x: 1, y: 0 }, end: { x: 0, y: 0 } }] }])],
     ["do not form a closed chain in file order", HT([shuf])], ["boundary crosses or touches itself", HT([PLB([[0, 0], [10, 10], [10, 0], [0, 10]])])], ["boundary crosses or touches itself", HT([PLB([[0, 0], [10, 0], [10, 10], [5, 0], [5, 10], [0, 10]])])],
     ["boundary crosses or touches itself", HT([PLB([[0, 0], [5, 0], [10, 0]])])], ["more than 2000 vertices", HT([PLB(many)])], ["bad coordinates", HT([EDG([[0, 0], [10, 0], [10, NaN], [0, 10]])])],
-    ["boundary missing or unreadable", HT([], { numberOfBoundaryPaths: 0 })], ["tilted drawing plane", HT([EDG(SQ)], { extrusionDirection: { x: 0, y: 1, z: 0 } })]];
+    ["boundary missing or unreadable", HT([], { numberOfBoundaryPaths: 0 })]];
+  { const r8 = D.toDoc(DB([HT([EDG(SQ)], { extrusionDirection: { x: 0, y: 1, z: 0 } })]), 0); const H = r8.doc.ents.find(e => e.t === "HATCH");
+    ok(H && r8.report.notCarriedTotal === 0 && r8.report.mappedTotal === 1, "a HATCH on a tilted plane is carried, not refused"); }
   no.forEach(([w, h]) => { const r2 = D.toDoc(DB([h]), 0); ok(r2.doc.ents.length === 0 && r2.report.notCarriedTotal === 1 && r2.report.mappedTotal === 0 && Object.keys(r2.report.notCarried).some(k => k.indexOf(w) >= 0) && /not carried into the drawing or the DXF you save/.test(r2.doc.loss.join("|")), "HATCH refused and listed with its reason: " + w); });
   q = D.toDoc(DB([HT([EDG(SQ)], { isVisible: false })]), 0); ok(q.doc.ents.length === 0 && q.report.notCarriedTotal === 1, "hidden HATCH not carried");
   { const d = DB([ENT("INSERT", { name: "BH", insertionPoint: { x: 0, y: 0, z: 0 }, xScale: 1, yScale: 1, zScale: 1, rotation: 0, columnCount: 1, rowCount: 1, attribs: [] })]); d.tables.BLOCK_RECORD.entries.push({ name: "BH", handle: "B9", basePoint: { x: 0, y: 0, z: 0 }, entities: [HT([EDG(SQ)]), ENT("LINE", { startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 0 } })] });
@@ -106,16 +130,29 @@ const hb = s => Uint8Array.from(Buffer.from(s)); ok(D.isHeader(hb("AC1015xxxx"))
     const bk = C.loadDXF(C.toDXF(r6.doc, { allowLoss: true })); ok(bk.unsupported.HATCH === 1 && C.rawGeom(bk).items[0].loops.length === 2, "survives a DXF save and re-read with both loops");
     r6 = D.toDoc(DB([HT([EDG(SQ2), EDG(IS), EDG([[6, 6], [8, 6], [8, 8], [6, 8]])])]), 0); ok(r6.doc.raw.length === 1 && C.rawGeom(r6.doc).items[0].loops.length === 3, "two islands");
     r6 = D.toDoc(DB([HT([PLB([[0, 0], [10, 0, 0.5], [10, 10], [0, 10]]), EDG(IS)])]), 0); ok(r6.doc.raw.length === 1 && r6.doc.raw[0].pairs.some(p => p[0] === 42 && Math.abs(+p[1] - 0.5) < 1e-12), "island hatch with a bulged outer boundary keeps the bulge");
-    [["pattern fill", HT([EDG(SQ2), EDG(IS)], { solidFill: 0 })], ["hatch style other than normal", HT([EDG(SQ2), EDG(IS)], { hatchStyle: 1 })], ["a self-crossing island", HT([EDG(SQ2), PLB([[1, 1], [3, 3], [3, 1], [1, 3]])])], ["a non-closed edge chain", HT([EDG(SQ2), { boundaryPathTypeFlag: 1, numberOfEdges: 3, edges: [{ type: 1, start: { x: 1, y: 1 }, end: { x: 2, y: 1 } }, { type: 1, start: { x: 2, y: 1 }, end: { x: 2, y: 2 } }, { type: 1, start: { x: 5, y: 5 }, end: { x: 1, y: 1 } }] }])], ["an arc edge island", HT([EDG(SQ2), { boundaryPathTypeFlag: 1, numberOfEdges: 3, edges: [{ type: 2 }, { type: 1, start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }, { type: 1, start: { x: 1, y: 1 }, end: { x: 0, y: 0 } }] }])], ["tilted plane", HT([EDG(SQ2), EDG(IS)], { extrusionDirection: { x: 0, y: 0, z: -1 } })]].forEach(([w, h]) => { const r7 = D.toDoc(DB([h]), 0); ok(r7.doc.raw.length === 0 && r7.report.notCarriedTotal === 1 && Object.keys(r7.report.notCarried).some(k => /several boundary paths|pattern|tilted|plane/.test(k)), "island HATCH refused and listed: " + w); }); }
+    [["pattern fill", HT([EDG(SQ2), EDG(IS)], { solidFill: 0 })], ["hatch style other than normal", HT([EDG(SQ2), EDG(IS)], { hatchStyle: 1 })], ["a self-crossing island", HT([EDG(SQ2), PLB([[1, 1], [3, 3], [3, 1], [1, 3]])])], ["a non-closed edge chain", HT([EDG(SQ2), { boundaryPathTypeFlag: 1, numberOfEdges: 3, edges: [{ type: 1, start: { x: 1, y: 1 }, end: { x: 2, y: 1 } }, { type: 1, start: { x: 2, y: 1 }, end: { x: 2, y: 2 } }, { type: 1, start: { x: 5, y: 5 }, end: { x: 1, y: 1 } }] }])], ["an arc edge island", HT([EDG(SQ2), { boundaryPathTypeFlag: 1, numberOfEdges: 3, edges: [{ type: 2 }, { type: 1, start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }, { type: 1, start: { x: 1, y: 1 }, end: { x: 0, y: 0 } }] }])]].forEach(([w, h]) => { const r7 = D.toDoc(DB([h]), 0); ok(r7.doc.raw.length === 0 && r7.report.notCarriedTotal === 1 && Object.keys(r7.report.notCarried).some(k => /several boundary paths|pattern|tilted|plane/.test(k)), "island HATCH refused and listed: " + w); }); }
+  /* 0.31.361: a boundary made of arc, ellipse and spline edges is flattened to a polyline at a recorded tolerance.
+     The field names are the ones a DWG written by libredwg's dwgwrite and read back by the decoder really has. */
+  { const mkE = t => { const E = EDG(SQ); E.edges[1] = t; return E; };
+    const rArc = D.toDoc(DB([HT([mkE({ type: 2, center: { x: 10, y: 5 }, radius: 5, startAngle: -Math.PI / 2, endAngle: Math.PI / 2, counterClockWise: true })])]), 0);
+    const H1 = rArc.doc.ents.find(e => e.t === "HATCH");
+    ok(H1 && H1.pts.length > 10 && rArc.report.notCarriedTotal === 0, "a HATCH with an arc edge is carried as a flattened boundary (" + (H1 ? H1.pts.length : 0) + " points)");
+    ok(/chord tolerance/.test(rArc.doc.loss.join("|")), "and the flattening tolerance is recorded in the report");
+    const rEll = D.toDoc(DB([HT([mkE({ type: 3, center: { x: 10, y: 5 }, majorAxisEndPoint: { x: 0, y: -5 }, minorToMajorRatio: 0.5, startAngle: 0, endAngle: Math.PI, counterClockWise: true })])]), 0);
+    ok(rEll.doc.ents.some(e => e.t === "HATCH" && e.pts.length > 10), "a HATCH with an ellipse edge is carried the same way");
+    const rSp = D.toDoc(DB([HT([mkE({ type: 4, degree: 3, fitPoints: [{ x: 10, y: 0 }, { x: 14, y: 5 }, { x: 10, y: 10 }] })])]), 0);
+    ok(rSp.doc.ents.some(e => e.t === "HATCH" && e.pts.length > 3), "a HATCH with a spline edge is carried when its fit points are there"); }
 }
 // ---- POINT kept as a raw record (synthetic) ----
 { const PT = o => ENT("POINT", Object.assign({ handle: "E1", position: { x: 3, y: 4, z: 5 }, thickness: 0, angle: 0 }, o));
   let q = D.toDoc(DB([PT({})]), 0); const pr = q.doc.raw[0];
   ok(q.doc.raw.length === 1 && q.doc.ents.length === 0 && q.report.mappedTotal === 1 && pr.type === "POINT" && pr.pairs.find(p => p[0] === 10)[1] === "3" && pr.pairs.find(p => p[0] === 20)[1] === "4" && pr.pairs.find(p => p[0] === 30)[1] === "5" && !pr.pairs.some(p => p[0] === 39 || p[0] === 50), "POINT (3,4,5): raw POINT record with x, y and z kept exactly (z not flattened)");
   ok(/POINT entities are kept in the DXF as POINT records but are not drawn or edited here/.test(q.doc.loss.join("|")) && /PDMODE, PDSIZE/.test(q.doc.loss.join("|")), "loss line says not drawn or edited and display style not carried");
-  { const back = C.loadDXF(C.toDXF(q.doc, { allowLoss: true })); const bp = back.raw.filter(r => r.type === "POINT"); ok(back.unsupported.POINT === 1 && bp.length === 1 && +bp[0].pairs.find(p => p[0] === 10)[1] === 3 && +bp[0].pairs.find(p => p[0] === 30)[1] === 5, "POINT survives a DXF save and re-read as a POINT record with the same coordinates"); }
+  /* 0.31.189: the DXF reader now draws a POINT as an entity instead of keeping it raw, so the round trip returns
+     the entity with its coordinates and Z. The old expectation was a raw POINT record. */
+  { const back = C.loadDXF(C.toDXF(q.doc, { allowLoss: true })); ok(back.ents.length === 1 && back.ents[0].t === "POINT" && back.ents[0].p[0] === 3 && back.ents[0].p[1] === 4 && back.ents[0].z === 5, "POINT survives a DXF save and re-read with the same coordinates"); }
   q = D.toDoc(DB([PT({ thickness: 2.5 })]), 0); ok(+q.doc.raw[0].pairs.find(p => p[0] === 39)[1] === 2.5, "thickness kept as group 39");
-  [[{ position: { x: NaN, y: 0, z: 0 } }, "bad coordinates"], [{ position: { x: 1e12, y: 0, z: 0 } }, "bad coordinates"], [{ angle: 0.5 }, "non-zero UCS angle"], [{ extrusionDirection: { x: 0, y: 1, z: 0 } }, "tilted"], [{ isVisible: false }, "hidden"]].forEach(([o, w]) => { const r2 = D.toDoc(DB([PT(o)]), 0); ok(r2.doc.raw.length === 0 && r2.report.notCarriedTotal === 1 && r2.report.mappedTotal === 0, "POINT refused and listed: " + w); });
+  [[{ position: { x: NaN, y: 0, z: 0 } }, "bad coordinates"], [{ position: { x: 1e12, y: 0, z: 0 } }, "bad coordinates"], [{ angle: 0.5 }, "non-zero UCS angle"], [{ isVisible: false }, "hidden"]].forEach(([o, w]) => { const r2 = D.toDoc(DB([PT(o)]), 0); ok(r2.doc.raw.length === 0 && r2.report.notCarriedTotal === 1 && r2.report.mappedTotal === 0, "POINT refused and listed: " + w); });
 }
 // ---- independent fixtures: ezdxf 1.4.5 results and the public sample DXF (independent_fixtures.json, made by an ezdxf script, no DWG data) ----
 { const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "independent_fixtures.json"), "utf8"));
@@ -137,13 +174,61 @@ const hb = s => Uint8Array.from(Buffer.from(s)); ok(D.isHeader(hb("AC1015xxxx"))
     ok(near(e5.p[0], x5.p[0], T) && near(e5.p[1], x5.p[1], T) && near(e5.h, x5.h, T) && ang(e5.rot || 0, x5.rot), "insert case " + (k + 1) + ": TEXT position, height and rotation equal ezdxf's"); });
   const BL = FX.sample_blocks, SI = FX.sample_inserts; ok(SI.length === 10 && SI.filter(e => e.sx === e.sy && e.sx === 1).length === 9, "the sample DXF lists 10 INSERTs, 9 uniform with scale 1 (the 10th is the mirrored one)");
   FX.sample_blocks && ok(BL.bloko.ents.length === 4 && BL.CIRKLO_PUNKTOJ.ents.length === 1, "sample DXF blocks: bloko 4 LINE, CIRKLO_PUNKTOJ 1 CIRCLE (POINTs not listed)"); }
+/* 0.31.360: the tilted drawing plane. The owner's Revit export lost every entity to it - 38,655 of them carried an
+   extrusion direction and each was refused. An entity on a tilted plane is now projected into the drawing plane. */
+{ const T = (t, o) => ENT(t, Object.assign({ extrusionDirection: { x: 0, y: 0, z: -1 } }, o));
+  let r9 = D.toDoc(DB([T("LINE", { startPoint: { x: 10, y: 20, z: 0 }, endPoint: { x: 12, y: 24, z: 0 } })]), 0);
+  const L = r9.doc.ents[0];
+  ok(r9.report.notCarriedTotal === 0 && L && L.t === "LINE" && near(L.a[0], -10) && near(L.a[1], 20) && near(L.b[0], -12) && near(L.b[1], 24),
+    "extrusion 0,0,-1: LINE carried, projected with x negated (the arbitrary-axis rule)");
+  ok(/tilted plane/.test(r9.report.approximated.join("|")), "the tilt is reported as one approximation line, not as a refusal");
+  const n45 = Math.hypot(0, 0.6, 0.8);
+  const T2 = (t, o) => ENT(t, Object.assign({ extrusionDirection: { x: 0, y: 0.6 / n45, z: 0.8 / n45 } }, o));
+  r9 = D.toDoc(DB([T2("LINE", { startPoint: { x: 10, y: 5, z: 0 }, endPoint: { x: 0, y: 0, z: 0 } }), T2("CIRCLE", { center: { x: 0, y: 0, z: 0 }, radius: 2 }), T2("ARC", { center: { x: 0, y: 0, z: 0 }, radius: 3, startAngle: 0, endAngle: Math.PI / 2 }), T2("TEXT", { startPoint: { x: 4, y: 6, z: 0 }, textHeight: 1, text: "P1" })]), 0);
+  const E9 = r9.doc.ents;
+  const L9 = E9.find(e => e.t === "LINE");
+  ok(r9.report.notCarriedTotal === 0 && L9 && near(L9.a[0], -10) && near(L9.a[1], -4, 1e-9), "a 0.6/0.8 tilted plane: Az=(0,0.6,0.8) gives Ax=(-1,0,0), Ay=(0,-0.8,0.6), so (10,5) lands at (-10,-4), hand-computed");
+  const EL9 = E9.filter(e => e.t === "ELLIPSE");
+  ok(EL9.length === 2, "the circle and the arc on that plane are carried as ELLIPSES, not as sampled polylines (" + EL9.length + " of 2)");
+  { /* exact, not fitted: with Az=(0,0.6,0.8) the plane axes project to lengths 1 and 0.8, so a radius-2 circle
+       becomes an ellipse with semi-axes 2 and 1.6 - and its area equals the projected area pi*r^2*|nz|. */
+    const E0 = EL9.find(e => Math.abs(Math.hypot(e.m[0], e.m[1]) - 2) < 1e-9);
+    ok(E0 && near(E0.ratio, 0.8, 1e-12) && near(Math.hypot(E0.m[0], E0.m[1]), 2, 1e-12), "the tilted circle is a true ellipse: semi-major 2, ratio 0.8, exact");
+    const area = Math.PI * Math.hypot(E0.m[0], E0.m[1]) ** 2 * E0.ratio, want = Math.PI * 4 * 0.8;
+    ok(near(area, want, 1e-9), "its area is the projected area exactly (" + area.toFixed(9) + " vs " + want.toFixed(9) + "), not short by a polyline");
+    ok(Array.isArray(E0.n) && near(E0.n[2], 0.8, 1e-12), "the entity carries the plane it came from (n = 0,0.6,0.8)");
+    let worst = 0; for (let k = 0; k < 32; k++) { const t = k * Math.PI / 16; const P = [2 * Math.cos(t) * -1, 2 * Math.sin(t) * -0.8]; const dx = P[0] - E0.c[0], dy = P[1] - E0.c[1]; const mj = Math.hypot(E0.m[0], E0.m[1]), ux = E0.m[0] / mj, uy = E0.m[1] / mj; const u = dx * ux + dy * uy, v = -dx * uy + dy * ux; worst = Math.max(worst, Math.abs((u / mj) ** 2 + (v / (mj * E0.ratio)) ** 2 - 1)); }
+    ok(worst < 1e-9, "32 points of the projected circle all lie on that ellipse (worst " + worst.toExponential(1) + ")"); }
+  { const EA = EL9.find(e => Math.abs(Math.hypot(e.m[0], e.m[1]) - 3) < 1e-9);
+    const at = u => [EA.c[0] + EA.m[0] * Math.cos(u) - EA.m[1] * EA.ratio * Math.sin(u), EA.c[1] + EA.m[1] * Math.cos(u) + EA.m[0] * EA.ratio * Math.sin(u)];
+    const P0 = at(EA.p0), P1 = at(EA.p1);
+    ok(near(P0[0], -3, 1e-9) && near(P0[1], 0, 1e-9), "the arc's start parameter lands exactly on the projected start point (-3,0)");
+    ok(near(P1[0], 0, 1e-9) && near(P1[1], -2.4, 1e-9), "the arc's end parameter lands exactly on the projected end point (0,-2.4)"); }
+  const X9 = E9.find(e => e.t === "TEXT");
+  ok(X9 && near(X9.p[0], -4, 1e-9) && near(X9.p[1], -4.8, 1e-9), "TEXT on that plane is placed at its projected point (4,6) -> (-4,-4.8)");
+  /* an ellipse on the same tilted plane: exact by conjugate diameters, not sampled */
+  { const E9b = D.toDoc(DB([T2("ELLIPSE", { center: { x: 0, y: 0, z: 0 }, majorAxisEndPoint: { x: 4, y: 0, z: 0 }, axisRatio: 0.5, startAngle: 0, endAngle: Math.PI * 2 })]), 0);
+    const EL = E9b.doc.ents[0];
+    ok(EL && EL.t === "ELLIPSE" && E9b.report.notCarriedTotal === 0, "an ELLIPSE on a tilted plane is carried as an ELLIPSE, not a polyline");
+    ok(EL && near(Math.hypot(EL.m[0], EL.m[1]), 4, 1e-9) && near(EL.ratio, 0.4, 1e-9), "its semi-major is 4 and ratio 0.4 (the plane squashes y by 0.8): exact");
+    ok(EL && Array.isArray(EL.n) && near(EL.n[1], 0.6, 1e-12), "the ellipse keeps the plane it came from");
+    let worst = 0; const mj = Math.hypot(EL.m[0], EL.m[1]), ux = EL.m[0] / mj, uy = EL.m[1] / mj;
+    for (let k = 0; k < 24; k++) { const t = k * Math.PI / 12, P = [-4 * Math.cos(t), -1.6 * Math.sin(t)]; /* the projected ellipse point, hand-computed */
+      const dx = P[0] - EL.c[0], dy = P[1] - EL.c[1], u = dx * ux + dy * uy, v = -dx * uy + dy * ux;
+      worst = Math.max(worst, Math.abs((u / mj) ** 2 + (v / (mj * EL.ratio)) ** 2 - 1)); }
+    ok(worst < 1e-9, "24 projected ellipse points all lie on the carried ellipse (worst " + worst.toExponential(1) + ")"); }
+  r9 = D.toDoc(DB([T2("POINT", { position: { x: 10, y: 5, z: 0 } })]), 0);
+  ok(r9.report.notCarriedTotal === 0 && r9.doc.raw.length === 1 && r9.doc.raw[0].pairs.some(p => p[0] === 10 && p[1] === "-10"), "a POINT on a tilted plane is kept in the DXF at its projected coordinates");
+}
 // MTEXT on a tilted plane (outside review finding, reproduced with decoder-shaped input): it used to be written without its extrusion, so other CAD placed it wrongly. Now refused and counted, like the other entities.
 { const mt = o => ENT("MTEXT", Object.assign({ insertionPoint: { x: 1, y: 2, z: 0 }, textHeight: 2, text: "hi", rectWidth: 10, lineSpacing: 1, direction: { x: 1, y: 0, z: 0 }, attachmentPoint: 1, drawingDirection: 1, lineSpacingStyle: 1, rotation: 0 }, o));
-  let q = D.toDoc(DB([mt({})]), 0); ok(q.doc.raw.length === 1 && q.report.mappedTotal === 1, "MTEXT in the drawing plane is still carried");
-  q = D.toDoc(DB([mt({ extrusionDirection: { x: 0, y: 0, z: -1 } })]), 0); ok(q.doc.raw.length === 1 && q.report.mappedTotal === 1 && q.report.notCarriedTotal === 0 && q.doc.raw[0].pairs.some(p => p[0] === 230 && p[1] === "-1"), "MTEXT with extrusion 0,0,-1 is kept raw with its plane, not dropped");
-  q = D.toDoc(DB([mt({ extrusionDirection: { x: 1, y: 0, z: 0 } })]), 0); ok(q.doc.raw.length === 1 && q.report.notCarriedTotal === 0 && q.doc.raw[0].pairs.some(p => p[0] === 210 && p[1] === "1"), "MTEXT with extrusion 1,0,0 is kept raw with its plane");
+  /* 0.31.189: MTEXT is drawn as TEXT with its record in _mt (owner's decision of 2026-12-12), so these checks
+     look at the entity's record instead of doc.raw. The plane still travels inside that record. */
+  let q = D.toDoc(DB([mt({})]), 0); ok(q.doc.ents.length === 1 && q.doc.ents[0].t === "TEXT" && !!q.doc.ents[0]._mt && q.report.mappedTotal === 1, "MTEXT in the drawing plane is carried as text with its record");
+  q = D.toDoc(DB([mt({ extrusionDirection: { x: 0, y: 0, z: -1 } })]), 0); ok(q.doc.ents.length === 1 && q.report.mappedTotal === 1 && q.report.notCarriedTotal === 0 && q.doc.ents[0]._mt.some(p => p[0] === 230 && p[1] === "-1"), "MTEXT with extrusion 0,0,-1 keeps its plane in the record, not dropped");
+  q = D.toDoc(DB([mt({ extrusionDirection: { x: 1, y: 0, z: 0 } })]), 0); ok(q.doc.ents.length === 1 && q.report.notCarriedTotal === 0 && q.doc.ents[0]._mt.some(p => p[0] === 210 && p[1] === "1"), "MTEXT with extrusion 1,0,0 keeps its plane in the record");
   { const bk = C.loadDXF(C.toDXF(q.doc, { allowLoss: true })); ok(bk.raw.length === 1 && bk.raw[0].type === "MTEXT" && bk.raw[0].pairs.some(p => p[0] === 210 && p[1] === "1"), "tilted MTEXT survives a DXF save and re-read as raw with its plane"); }
-  q = D.toDoc(DB([mt({ insertionPoint: { x: 1, y: 2, z: 5 } })]), 0); ok(q.doc.raw.length === 1 && /non-zero Z, flattened/.test(q.doc.loss.join("|")), "MTEXT at Z 5 is carried flat and the Z is reported");
+  q = D.toDoc(DB([mt({ insertionPoint: { x: 1, y: 2, z: 5 } })]), 0); ok(q.doc.ents.length === 1 && /non-zero Z, flattened/.test(q.doc.loss.join("|")), "MTEXT at Z 5 is carried flat and the Z is reported");
   q = D.toDoc(DB([ENT("LWPOLYLINE", { vertices: [{ x: 0, y: 0 }, { x: 1, y: 0 }], flag: 0, elevation: 3 })]), 0); ok(q.doc.ents.length === 1 && /LWPOLYLINE elevation not kept/.test(q.doc.loss.join("|")), "LWPOLYLINE elevation is reported (decoder-shaped input)"); }
 if (!process.env.DWG_VENDOR || !process.env.DWG_FIXTURES) { console.log("SKIP part 2 (set DWG_VENDOR and DWG_FIXTURES): decoder and real-file tests not run"); console.log(fail ? "FAIL " + fail : "ALL OK (part 1 only) " + pass + " PASS"); process.exit(fail ? 1 : 0); }
 (async () => {

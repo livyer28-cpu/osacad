@@ -42,7 +42,7 @@ const PROF = "/tmp/prof_tour_" + process.pid + Date.now(), URL = "file://" + __d
 
  // skip path
  await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: inj.result.identifier });
- const inj2 = await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.clear();" + pre + "localStorage.removeItem('osacad_tour_v1');" });
+ const inj2 = await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.clear();try{indexedDB.deleteDatabase('osacad')}catch(e){}" + pre + "localStorage.removeItem('osacad_tour_v1');" });
  await send("Page.navigate", { url: URL }); await sleep(2600);
  ok("skip button is there on a first run", (await E("!!document.getElementById('tourskip')")) === true);
  await E("document.getElementById('tourskip').click();1"); await sleep(400);
@@ -50,7 +50,7 @@ const PROF = "/tmp/prof_tour_" + process.pid + Date.now(), URL = "file://" + __d
 
  // second load after the flag is set
  await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: inj2.result.identifier });
- await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.clear();" + pre + "localStorage.setItem('osacad_tour_v1','1');" });
+ await send("Page.addScriptToEvaluateOnNewDocument", { source: "localStorage.clear();try{indexedDB.deleteDatabase('osacad')}catch(e){}" + pre + "localStorage.setItem('osacad_tour_v1','1');localStorage.setItem('osacad_coach_v1','1');" });
  await send("Page.navigate", { url: URL }); await sleep(2800);
  ok("tour never shows again once finished", (await E("!!document.getElementById('tourcard')")) === false);
  ok("no page errors during the tour", errs.length === 0);
