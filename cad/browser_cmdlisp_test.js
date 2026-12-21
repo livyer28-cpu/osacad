@@ -13,9 +13,9 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   const ev = async e => { const r = (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) return "EXC:" + JSON.stringify(r.exceptionDetails.exception && r.exceptionDetails.exception.description); return r.result.value };
   await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 412, height: 860, deviceScaleFactor: 2, mobile: true });
   const log = []; const ok = (n, c) => { log.push((c ? "PASS " : "FAIL ") + n); if (!c) process.exitCode = 1; };
-  await send("Page.navigate", { url: URL }); await sleep(800);
+  await send("Page.navigate", { url: URL }); await sleep(800); await E("window.__lispPickAll=1;1");
   await ev("localStorage.setItem('osacad_lang','ar');localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");
-  await send("Page.navigate", { url: URL }); await sleep(1100);
+  await send("Page.navigate", { url: URL }); await sleep(1100); await E("window.__lispPickAll=1;1");
   const type = async (v) => { await ev("(()=>{const c=document.getElementById('cmd');c.focus();c.value=" + JSON.stringify(v) + ";c.dispatchEvent(new Event('input',{bubbles:true}));return c.value})()"); await ev("document.getElementById('run').click()"); await sleep(350); return await ev("document.getElementById('msg').textContent"); };
   let m = await type('(princ "hi")');
   ok("a LISP form in the box runs instead of being read as a CAD command (" + JSON.stringify(m) + ")", !/أمر مش معروف|unknown command/i.test(m) && /hi/.test(m));

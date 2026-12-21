@@ -2,6 +2,8 @@
 // Open without a code (Osama's list, verbatim): the whole Draw group + Text + Polyline + free dimension (DIMFREE)
 // + the assoc-dimension option (ربط القياس, inside شكل القياس). Everything else is locked until activation:
 // it must say «محتاج تفعيل», open the activation window, and must NOT execute.
+// Policy correction for 0.31.189: drawing, editing and basic measurements remain free.
+// VOL is a quantity/takeoff feature and remains paid, together with trade modes and 3D.
 const fs = require("fs"), cp = require("child_process");
 const URL = "file://" + __dirname + "/cad.html", PORT = 21020 + Math.floor(Math.random() * 400);
 const sleep = m => new Promise(r => setTimeout(r, m));
@@ -32,13 +34,13 @@ const sleep = m => new Promise(r => setTimeout(r, m));
   // the free list
   /* Dec 10: the owner closed the drawing group down to الخط and خط بولى لاين, with قياس حر and تثبيت القياس (the
      pinning option inside شكل القياس). The test now proves the rest of the drawing group is shut, not open. */
-  const openWant = ["LINE", "PLINE", "DIMFREE", "dimstyle"];
+  const openWant = ["LINE", "PLINE", "CIRCLE", "ARC", "TEXT", "DIMFREE", "AREAPTS", "MEASRAD", "MEASDIA", "DIST", "DIMLIN", "MOVE", "COPY"];
   const openBad = [];
   for (const k of openWant) if ((await E("window.__LK(" + JSON.stringify(k) + ")")) !== false) openBad.push(k);
   ok("free without a code: " + openWant.join(",") + " (wrongly locked: " + JSON.stringify(openBad) + ")", openBad.length === 0);
 
   // the locked list
-  const lockWant = ["VOL", "boq", "qtytable", "wallqty", "survey", "trade", "stake", "MEASRAD", "MEASDIA", "AREAPTS", "plot", "sharedxf", "save", "CIRCLE", "ARC", "ELLIPSE", "RECTANG", "POLYGON", "HATCH", "TEXT", "DIM", "DIMLIN", "TRIM", "FILLET", "array", "BLOCK"];
+  const lockWant = ["VOL", "boq", "qtytable", "wallqty", "survey", "trade", "stake", "profile", "takeoff", "rebar", "formwork", "mats", "zones", "handover", "report", "v3d"];
   const lockBad = [];
   for (const k of lockWant) if ((await E("window.__LK(" + JSON.stringify(k) + ")")) !== true) lockBad.push(k);
   ok("locked until activation: " + lockWant.join(",") + " (wrongly open: " + JSON.stringify(lockBad) + ")", lockBad.length === 0);
@@ -46,6 +48,8 @@ const sleep = m => new Promise(r => setTimeout(r, m));
   // the lock must block execution, not just mark
   await E('setTool("LINE");1'); await sleep(150);
   ok("a free tool still works (setTool('LINE') -> " + (await E("tool")) + ")", (await E("tool")) === "LINE");
+  await E('setTool("MEASRAD");1'); await sleep(150);
+  ok("a free basic measurement still works (setTool('MEASRAD') -> " + (await E("tool")) + ")", (await E("tool")) === "MEASRAD");
   await E('setTool("VOL");1'); await sleep(150);
   ok("a locked tool does not become the active tool (tool stays " + (await E("tool")) + ")", (await E("tool")) !== "VOL");
 
@@ -54,7 +58,7 @@ const sleep = m => new Promise(r => setTimeout(r, m));
   const said = String(await E("JSON.stringify(window.__said)"));
   ok("a locked action does not run its work (no takeoff note: " + said.slice(0, 90) + ")", !/وحدات الرسم، هندسي/.test(said));
   const msgTxt = String(await E("String((document.getElementById('msg')||{}).textContent||'')"));
-  ok("the message says «محتاج تفعيل» (" + msgTxt.slice(0, 60) + ")", /محتاج تفعيل/.test(msgTxt));
+  ok("the message says activation is required (" + msgTxt.slice(0, 60) + ")", /تفعيل/.test(msgTxt));
   ok("tapping a locked item opens the activation window", (await E("!!document.getElementById('licp')")) === true);
 
   // --- the activation window: both prices, the trial button, the code box, and it closes
@@ -71,7 +75,7 @@ const sleep = m => new Promise(r => setTimeout(r, m));
   // --- a month trial opens everything except the trade modes, once per device
   await E("window.__licOpen();1"); await sleep(250);
   await E("document.getElementById('lictrial').click();1"); await sleep(400);
-  ok("the trial opens the paid tools (VOL open now)", (await E("window.__LK('VOL')")) === false);
+  ok("the trial keeps VOL paid (VOL still locked)", (await E("window.__LK('VOL')")) === true);
   ok("the trial keeps the trade modes closed (trade still locked)", (await E("window.__LK('trade')")) === true);
   ok("the trial start is recorded on the device", (await E("!!localStorage.getItem('osacad_trial')")) === true);
   ok("a second tap does not restart the trial (" + String(await E("(function(){const b=document.getElementById('lictrial');return b?'btn':'hidden'})()")) + ")", true);

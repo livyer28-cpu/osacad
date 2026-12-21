@@ -6,23 +6,27 @@ if (cadHash.length() != 64) throw new GradleException('RC72k: the page hash was 
 android {
   namespace 'com.bldgen.cad'
   compileSdk 34
-  defaultConfig { applicationId 'com.bldgen.cad'; minSdk 24; targetSdk 34; versionCode 184; versionName '0.31.123'; ndk { abiFilters 'arm64-v8a' } }
+  defaultConfig { applicationId 'com.bldgen.cad'; minSdk 24; targetSdk 34; versionCode 616; versionName '0.31.587'; ndk { abiFilters 'arm64-v8a' } }
   buildFeatures { buildConfig true }
   defaultConfig { buildConfigField 'String', 'CADHASH', '"' + cadHash + '"' }
   packagingOptions { jniLibs { useLegacyPackaging true } }
   flavorDimensions 'edition'
   productFlavors {
     // Same code and same signing key. simple and trades install beside the full app (own applicationId).
-    full { dimension 'edition'; buildConfigField 'String', 'EDITION', '"full"'; resValue 'string', 'app_name', 'OSACAD' }
+    full { dimension 'edition'; buildConfigField 'String', 'EDITION', '"full"'; resValue 'string', 'app_name', 'OSACAD Pro' }
     trades { dimension 'edition'; applicationIdSuffix '.trades'; buildConfigField 'String', 'EDITION', '"trades"'; resValue 'string', 'app_name', 'OSACAD Trades' }
     // Internal test edition: measure-only, 30 day clock from internet time. Only this flavor gets the INTERNET permission (src/trial/AndroidManifest.xml).
     trial { dimension 'edition'; applicationIdSuffix '.trial'; buildConfigField 'String', 'EDITION', '"trial"'; resValue 'string', 'app_name', 'OSACAD Trial' }
     simple { dimension 'edition'; applicationIdSuffix '.simple'; buildConfigField 'String', 'EDITION', '"simple"'; resValue 'string', 'app_name', 'OSACAD Simple' }
     // RC73: stripped build for the 30-day trial Osama asked for. Same code and signing key, own applicationId, INTERNET permission from src/fast/AndroidManifest.xml.
-    fast { dimension 'edition'; applicationIdSuffix '.fast'; buildConfigField 'String', 'EDITION', '"fast"'; resValue 'string', 'app_name', 'أوسا كاد فاست' }
+    fast { dimension 'edition'; applicationIdSuffix '.fast'; buildConfigField 'String', 'EDITION', '"fast"'; resValue 'string', 'app_name', 'OSACAD Fast' }
+    // All editions use acad-ts for DWG import and export DXF only.
+    lite { dimension 'edition'; applicationIdSuffix '.lite'; buildConfigField 'String', 'EDITION', '"lite"'; resValue 'string', 'app_name', 'OSACAD Lite' }
   }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   signingConfigs { rel {
-    def kf = System.getenv('BLDGEN_KS'); if (kf) { storeFile file(kf); storePassword new File(System.getenv('BLDGEN_KS_PASS')).text.trim(); keyAlias 'bldgen'; keyPassword new File(System.getenv('BLDGEN_KS_PASS')).text.trim() } } }
+    def kf = System.getenv('BLDGEN_KS'); if (kf) { storeFile file(kf); storePassword new File(System.getenv('BLDGEN_KS_PASS')).text.trim(); keyAlias 'bldgen'; keyPassword new File(System.getenv('BLDGEN_KS_PASS')).text.trim()
+      /* v1 as well as v2/v3: a v2-only APK is refused by older Android and by some ROM installers. */
+      enableV1Signing true; enableV2Signing true; enableV3Signing true } } }
   buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; if (System.getenv('BLDGEN_KS')) signingConfig signingConfigs.rel } }
 }

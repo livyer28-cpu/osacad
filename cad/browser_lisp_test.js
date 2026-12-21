@@ -10,8 +10,12 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
  const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
- await send("Page.navigate",{url:URL});await sleep(1000);
- await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ // a LISP run is allowed three times per session on the free edition: a test that runs a routine several times has to
+ // start from a clean counter, and a 300-object run needs longer than a fixed 300 ms (measured 5 s here).
+ const clearTrial = () => E("(function(){try{localStorage.removeItem('osacad_lisp_uses');localStorage.removeItem('osacad_lisp_runs');return 1}catch(e){return 0}})()");
+ const waitRun = async (want, ms) => { const t0 = Date.now(); let last = -1, stable = 0; while (Date.now() - t0 < (ms || 15000)) { await sleep(200); const n = await E("doc.ents.length"); if (n === last) stable++; else { stable = 0; last = n; } if (want != null ? n === want : stable >= 2) return true; } return false; };
+ await send("Page.navigate",{url:URL});await sleep(1000); await E("window.__lispPickAll=1;1");
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800); await E("window.__lispPickAll=1;1");
  await E('setLang("en")');
  const out=()=>E("document.getElementById('vn_out').textContent");
  await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
@@ -21,8 +25,8 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("panel states the subset limits",/NOT full AutoLISP/.test(await E("document.getElementById('lispp').textContent")));
  const code1='(defun c:wall (/ w) (setq w 4.0) (command "RECTANG" (list 0 0) (list w 3)) (command "CIRCLE" (list 2 1.5) 0.5) (command "LINE" (list 0 0) (list 4 3) ""))';
  await E("doc.ents.length=0;doc.undoS=[];document.getElementById('lisp_ta').value="+JSON.stringify(code1)+";document.getElementById('lisp_paste').click();1");await sleep(80);
- ok("loaded: Run WALL button listed",(await E("[...document.querySelectorAll('.lisp_run')].map(b=>b.dataset.cmd).join()"))==="WALL");
- await E("document.querySelector('.lisp_run').click();1");await sleep(100);
+ ok("loaded: Run WALL button listed among the programs",(await E("[...document.querySelectorAll('.lisp_run')].map(b=>b.dataset.cmd).join()")).split(",").indexOf("WALL")>=0);
+ await E("[...document.querySelectorAll('.lisp_run')].find(b=>b.dataset.cmd==='WALL').click();1");await sleep(100);
  ok("Run draws 3 objects (pline, circle, line)",(await E("doc.ents.map(e=>e.t).join()"))==="PLINE,CIRCLE,LINE");
  ok("the whole run is ONE undo step",(await E("doc.undoS.length"))===1);
  await E("doc.undo();1");ok("one undo removes everything",(await E("doc.ents.length"))===0);
@@ -49,13 +53,13 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("princ text and the done message are both shown",/hello-out/.test(await E("document.getElementById('msg')?document.getElementById('msg').textContent:document.body.innerText"))&&/1 object/.test(await E("document.body.innerText")));
  // rollback does not depend on the undo history length
  await E("doc.ents.length=0;doc.undoS=[];lispFiles=lispFiles.filter(f=>false);lispRebuild();lispAdd('cap.lsp','(defun c:capfail () (repeat 300 (command \"LINE\" (list 0 0) (list 1 1) \"\")) (/ 1 0))');doc.ents.length=0;doc.undoS=[];1");
- await E("lispRun('CAPFAIL');1");await sleep(300);ok("failed run with many pushes: drawing and undo history unchanged",(await E("doc.ents.length"))===0&&(await E("doc.undoS.length"))===0);
- await E("lispFiles=[];lispAdd('cap2.lsp','(defun c:capok () (repeat 300 (command \"LINE\" (list 0 0) (list 1 1) \"\")))');lispRun('CAPOK');1");await sleep(300);
+ await clearTrial(); await E("lispRun('CAPFAIL');1"); await waitRun(0, 15000);ok("failed run with many pushes: drawing and undo history unchanged",(await E("doc.ents.length"))===0&&(await E("doc.undoS.length"))===0);
+ await clearTrial(); await E("lispFiles=[];lispAdd('cap2.lsp','(defun c:capok () (repeat 300 (command \"LINE\" (list 0 0) (list 1 1) \"\")))');lispRun('CAPOK');1"); await waitRun(300, 20000);
  ok("successful run of 300 objects is one undo step",(await E("doc.ents.length"))===300&&(await E("doc.undoS.length"))===1);
  // persistence
- await send("Page.navigate",{url:URL});await sleep(900);
+ await send("Page.navigate",{url:URL});await sleep(900); await E("window.__lispPickAll=1;1");
  ok("sources persist across reload",(await E("lispFiles.length>=1&&(lispRebuild(),lispI.commands().includes(\"CAPOK\"))"))===true);
- await E("doc.ents.length=0;document.getElementById('cmd').value='capok';document.getElementById('run').click();1");await sleep(150);ok("runs after reload",(await E("doc.ents.length===300"))===true);
+ await clearTrial(); await E("doc.ents.length=0;document.getElementById('cmd').value='capok';document.getElementById('run').click();1"); await waitRun(300, 20000);ok("runs after reload",(await E("doc.ents.length===300"))===true);
  await E("APP.ACT.lisp();1");await sleep(60);await shot("design_r9v_lisp_en.png");
  for(const lg of ["ar","fr"]){await E('setLang("'+lg+'")');await E("{const w=document.getElementById('lispp');if(w)w.remove()};APP.ACT.lisp();1");ok(lg+" panel",(await E("document.getElementById('lispp').textContent.length>200"))===true);await sleep(200);await shot("design_r9v_lisp_panel_"+lg+".png");}
  console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);

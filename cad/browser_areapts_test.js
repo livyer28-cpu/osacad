@@ -31,7 +31,10 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  ok("nothing was drawn into the file",(await E("APP.doc.ents.length"))===0);
  await tp(W(0,0));await tp(W(4,0));await tp(W(4,3));await E("document.getElementById('fab_close').click();1");
  m=await msg();ok("Close button finishes: "+m,/Area 6 \| perimeter 12/.test(m));
- await E('setLang("ar")');ok("Arabic label exists",(await E("t('AREAPTS')"))==="مساحة");
+ await E('setLang("ar")');/* 0.31.244: the Arabic naming pass (0.31.225) renamed this tool «مساحة بنقاط» to tell it apart from «مساحة» (AREA, the
+   tool that measures a closed shape you tap). The test still expected the old word; the label is correct, so the
+   expectation follows it and also checks that the two names are no longer the same. */
+ok("Arabic label exists",(await E("t('AREAPTS')"))==="مساحة بنقاط" && (await E("t('AREA')"))==="مساحة");
 
  console.log(log.join("\n"));console.log(process.exitCode?"FAILED":"ALL PASS "+log.length);ch.kill();process.exit(process.exitCode||0);
 })();

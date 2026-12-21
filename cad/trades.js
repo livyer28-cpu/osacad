@@ -319,21 +319,59 @@ const TRADES = (function () {
   function deviationCsv(dv, c) { const L = ["# " + ctx(c).join(" | ").replace(/,/g, ";"), "# " + dv.note, "ID,dE,dN,Horizontal,dZ,Status"]; dv.rows.forEach(r => L.push([r.id, r4(r.dE), r4(r.dN), r4(r.h), r.dz == null ? "" : r4(r.dz), r.ok == null ? "not judged" : r.ok ? "within" : "OUTSIDE"].map(guard).join(","))); if (dv.unmatched.length) L.push("", "In design, not surveyed," + guard(dv.unmatched.join(" "))); if (dv.extra.length) L.push("Surveyed, not in design," + guard(dv.extra.join(" "))); return L.join("\n"); }
   // Minimal PDF (A4, Courier, ASCII only; non-ASCII text is refused, see above). pages: [[line,...],...]; long lines are wrapped. Returns {text, warnings}.
   // PDF cannot carry non-ASCII text here (no embedded font), so an export that would change any character is REFUSED, never substituted: {text:null, blocked:true, offending:[...]}.
+  /* RC183 (Osama's rule: the Arabic in a document must print, not be refused): the survey PDFs used Courier/WinAnsi
+     only, so an Arabic point id or note made the export refuse itself. A line with Arabic is now drawn with the
+     embedded Arabic font that ships for the quantity table (pdfar.js), and an ASCII line keeps Courier and its
+     fixed columns. Nothing is substituted: a character the font has no glyph for is the only thing that is refused. */
   function pdf(title, pages, warnings) {
-    const bad = []; pages.forEach(pg => pg.forEach(l => { const t = String(l == null ? "" : l); const m = t.match(/[^\x20-\x7e]+/g); if (m) m.forEach(x => { if (bad.length < 20 && !bad.includes(x)) bad.push(x); }); }));
+    const AF = (typeof window !== "undefined" && window.PDFAR) || null;
+    const bad = [];
+    /* a row of cells carries its text inside cells, so the refusal scan reads those too: without the Arabic font an
+       Arabic cell is refused, never quietly dropped */
+    const flat = l => (l && typeof l === "object" && Array.isArray(l.cells)) ? l.cells.map(x => String(x == null ? "" : x)).join(" ") : String(l == null ? "" : l);
+    if (!AF) pages.forEach(pg => pg.forEach(l => { const t = flat(l); const m = t.match(/[^\x20-\x7e]+/g); if (m) m.forEach(x => { if (bad.length < 20 && !bad.includes(x)) bad.push(x); }); }));
     if (bad.length) return { text: null, blocked: true, offending: bad, replaced: 0 };
     const w = { n: 0 }, objs = [], add = s => { objs.push(s); return objs.length; }, W = 595, H = 842, M = 40, LH = 13, MAXC = 85, per = Math.floor((H - 2 * M) / LH);
-    const lines = []; pages.forEach(pg => { const cur = []; pg.forEach(l => { let t = asc(l, w); while (t.length > MAXC) { let k = t.lastIndexOf(" ", MAXC); if (k < 20) k = MAXC; cur.push(t.slice(0, k)); t = t.slice(k).replace(/^ /, ""); } cur.push(t); }); for (let i = 0; i < cur.length || i === 0; i += per) lines.push(cur.slice(i, i + per)); });
+    const lines = []; pages.forEach(pg => { const cur = []; pg.forEach(l => { if (l && typeof l === "object" && Array.isArray(l.cells)) { cur.push(l); return; } let t = AF ? String(l == null ? "" : l) : asc(l, w); while (t.length > MAXC) { let k = t.lastIndexOf(" ", MAXC); if (k < 20) k = MAXC; cur.push(t.slice(0, k)); t = t.slice(k).replace(/^ /, ""); } cur.push(t); }); for (let i = 0; i < cur.length || i === 0; i += per) lines.push(cur.slice(i, i + per)); });
     add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); add("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
-    const kids = []; lines.forEach((pg, i) => { const esc = x => x.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)"); let st = "BT /F1 10 Tf " + LH + " TL " + M + " " + (H - M) + " Td "; pg.forEach((l, j) => { st += "(" + esc(l) + ") " + (j ? "'" : "Tj") + " "; }); st += "(" + esc("OSACAD " + asc(title) + " - page " + (i + 1) + "/" + lines.length) + ") ' "; if (typeof window !== "undefined" && window.__TRIAL) st += "(" + esc("OSACAD TRIAL - evaluation copy, not for site use") + ") ' "; st += "ET"; 
-      st = st.replace(/ ET$/, " ET"); const cid = add("<< /Length " + st.length + " >>\nstream\n" + st + "\nendstream"), pid = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R >> >> /Contents " + cid + " 0 R >>"); kids.push(pid + " 0 R"); });
+    let fAr = 0;   /* the font objects are written after every line is encoded, so its glyph map covers them all */
+    const esc = x => String(x).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    const drawAt = (txt, x, y) => {
+      const t = String(txt == null ? "" : txt);
+      if (AF && /[^\x20-\x7e]/.test(t)) { const e = AF.enc(t); return "BT /F2 10 Tf 1 0 0 1 " + x + " " + y + " Tm <" + e.hex + "> Tj ET"; }
+      return "BT /F1 10 Tf 1 0 0 1 " + x + " " + y + " Tm (" + esc(t) + ") Tj ET";
+    };
+    /* a row of cells keeps its columns: each cell is drawn at its own x, and a cell with Arabic is drawn with the
+       Arabic font while the numbers around it stay in Courier, so no cell mixes the two and nothing shifts */
+    const drawCells = (cells, widths, y) => { let x = M; const out = []; for (let i = 0; i < cells.length; i++) { out.push(drawAt(cells[i], x, y)); x += widths[i] || 80; } return out.join(" "); };
+    const draw = (txt, y) => {
+      const t = String(txt == null ? "" : txt);
+      if (AF && /[^\x20-\x7e]/.test(t)) { const e = AF.enc(t); return "BT /F2 10 Tf 1 0 0 1 " + M + " " + y + " Tm <" + e.hex + "> Tj ET"; }
+      return "BT /F1 10 Tf 1 0 0 1 " + M + " " + y + " Tm (" + esc(t) + ") Tj ET";
+    };
+    const kids = [], streams = [];
+    lines.forEach((pg, i) => {
+      const st = []; let y = H - M;
+      pg.forEach(l => { if (l && typeof l === "object" && Array.isArray(l.cells)) st.push(drawCells(l.cells, l.w || [], y)); else st.push(draw(l, y)); y -= LH; });
+      st.push(draw("OSACAD " + String(title || "") + " - page " + (i + 1) + "/" + lines.length, y));
+      if (typeof window !== "undefined" && window.__TRIAL) { y -= LH; st.push(draw("OSACAD TRIAL - evaluation copy, not for site use", y)); }
+      streams.push(st.join("\n"));
+    });
+    if (AF) fAr = AF.addFont(objs);
+    streams.forEach(cs => {
+      const cid = add("<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream");
+      const pid = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R" + (fAr ? " /F2 " + fAr + " 0 R" : "") + " >> >> /Contents " + cid + " 0 R >>");
+      kids.push(pid + " 0 R");
+    });
     objs[1] = "<< /Type /Pages /Count " + kids.length + " /Kids [" + kids.join(" ") + "] >>";
     let out = "%PDF-1.4\n", offs = []; objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
     const xr = out.length; out += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n"; offs.forEach(o => { out += String(o).padStart(10, "0") + " 00000 n \n"; }); out += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n";
     if (warnings) warnings.n = w.n; return { text: out, replaced: w.n };
   }
-  function stakeoutPdf(so, stationId, bsId, c) { const L = ["STAKEOUT CARD", ""].concat(ctx(c), ["Station: " + stationId + "   Backsight: " + bsId + "   Backsight bearing: " + r4(so.bsBearing) + " deg (" + dmsA(so.bsBearing) + ")", so.note, "", "Target      Angle(deg)    Angle d m s    Bearing(deg)    Distance       dZ", "-".repeat(80)]);
-    so.rows.forEach(r => L.push(String(r.id).padEnd(12).slice(0, 12) + String(r4(r.angle)).padEnd(14) + dmsA(r.angle).padEnd(15) + String(r4(r.bearing)).padEnd(16) + String(r4(r.dist)).padEnd(15) + (r.dz == null ? "-" : r4(r.dz)))); L.push("", "Computed from typed/imported coordinates only. Not field-verified. No instrument connection."); return pdf("stakeout", [L]); }
+  function stakeoutPdf(so, stationId, bsId, c) { const L = ["STAKEOUT CARD", ""].concat(ctx(c), ["Station: " + stationId + "   Backsight: " + bsId + "   Backsight bearing: " + r4(so.bsBearing) + " deg (" + dmsA(so.bsBearing) + ")", so.note, "", "-".repeat(84)]);
+    const RW = [110, 90, 95, 95, 80, 45];
+    L.push({ cells: ["Target", "Angle(deg)", "Angle d m s", "Bearing(deg)", "Distance", "dZ"], w: RW });
+    so.rows.forEach(r => L.push({ cells: [String(r.id).slice(0, 14), String(r4(r.angle)), dmsA(r.angle), String(r4(r.bearing)), String(r4(r.dist)), (r.dz == null ? "-" : r4(r.dz))], w: RW })); L.push("", "Computed from typed/imported coordinates only. Not field-verified. No instrument connection."); return pdf("stakeout", [L]); }
   function reviewPdf(pts, chk, c, extra) { const L = ["SURVEY REVIEW REPORT", ""].concat(ctx(c), ["", "Points imported: " + pts.length, "Duplicate IDs: " + (chk.dupIds.length ? chk.dupIds.join("; ") : "none")]);
     L.push("Coincident points: " + (chk.coincident.length ? chk.coincident.join("; ") : "none found")); L.push("Isolated points: " + (chk.isolated.length ? chk.isolated.join("; ") : "none found")); chk.notRun.forEach(x => L.push("NOT RUN: " + x)); (extra || []).forEach(x => L.push(x)); L.push("", "Review aid only. A check that is not run is not a pass."); return pdf("review", [L]); }
   // ---------- decor: paint and floor tiles (quantities from typed inputs only) ----------

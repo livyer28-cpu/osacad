@@ -34,7 +34,7 @@
 (setq *TXTMAX* 6)       ; RC74x: candidates per segment; the furthest is *DIMBASE* + (*TXTMAX* - 1) x *DIMSTEP* = 7 text heights
 (setq *TXTHF* 0.07)     ; dimension text height estimate = this factor x segment length (the app's default); used only for the overlap box
 
-(setq *DEDUPE* T)      ; T = a segment drawn twice (same two end points, either direction) is dimensioned once
+(setq *DEDUPE* nil)    ; T = a segment drawn twice (same two end points, either direction) is dimensioned once. OFF by default (the owner, 2026-12-16): a side drawn twice is two sides in the takeoff, and skipping one of them is a number that reaches him wrong. Turn it on with (setq *DEDUPE* T).
 (setq *SKIPDIM* T)     ; T = a segment that already carries the same dimension is not dimensioned again
 (setq *DIMTOLFRAC* 0.001) ; match tolerance for *SKIPDIM*, as a fraction of the median segment length
 (setq *DIMTOL* 0.0)    ; set at run time from *DIMTOLFRAC* x median segment length
@@ -268,15 +268,18 @@
       ;; segment is skipped and counted, never placed on top of something.
       (while (and (not done) (<= k *TXTMAX*))
         (setq o2 (* sgn (+ base (* (1- k) (* *DIMSTEP* h)))))
-        (if (not *DTG*)
-          (setq done T)  ; no texts in the drawing: first position is free
-          (progn
-            (setq b (polar (list bx by) (+ a (/ pi 2.0)) (+ o2 (* 0.7 h sgn)))
-                  b (list (- (car b) hw) (+ (car b) hw) (- (cadr b) hh) (+ (cadr b) hh)))
-            (if (not (boxhit b (gridnear *DTG* b cs))) (setq done T))))
-        (if (not done) (setq k (1+ k))))
+        ;; 0.31.252: the text box is worked out for every candidate, not only when a grid already exists. It used to be
+        ;; built inside the "there are texts" branch, so the first dimension of a run never had a box and never entered
+        ;; the grid - and *DIMOVL* could not move the second text off the first one because the first was invisible.
+        (setq b (polar (list bx by) (+ a (/ pi 2.0)) (+ o2 (* 0.7 h sgn)))
+              b (list (- (car b) hw) (+ (car b) hw) (- (cadr b) hh) (+ (cadr b) hh)))
+        (if (or (not *DTG*) (not (boxhit b (gridnear *DTG* b cs))))
+          (setq done T)  ; no texts to hit, or this box is clear
+          (setq k (1+ k))))
       (if done
-        (progn (dimseg p1 p2 o2 d) (if b (setq *DTG* (gridadd *DTG* b cs))) (list 1 o2))
+        ;; only *DIMOVL* puts this run's own dimension texts into the grid: with it off two segments may share a text
+        ;; position, which is the old behaviour and what the default is expected to keep.
+        (progn (dimseg p1 p2 o2 d) (if (and *DIMOVL* b) (setq *DTG* (gridadd *DTG* b cs))) (list 1 o2))
         (list -3 nil)))))
 
 ;;; creates the aligned dimension (the length is known >= *MINLEN* here)

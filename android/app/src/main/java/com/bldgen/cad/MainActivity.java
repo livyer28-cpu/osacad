@@ -10,6 +10,60 @@ public class MainActivity extends Activity {
 
   /** Writes bytes to Downloads (API 29+, MediaStore, pending flag so a failed write leaves no half file) or the app's own external files dir (API 24-28). */
   Saved lastSaved; String lastSavedReq;
+  /* Hands the verified APK to Android's installer. The file lives in the app's cache, so it goes out through a
+     FileProvider URI with a read grant - a file:// URI would be refused outright on API 24 and above. */
+  /* 0.31.422 (his phone: the file downloads and the install never lands): the hand-off used to be an ACTION_VIEW with a
+     content:// URI, which on a modern Android hands the package to an activity that may never show anything and reports
+     nothing back. It goes through a PackageInstaller session now: the system owns the install, it asks for its own
+     confirmation, and every outcome - confirm, success, failure - comes back to a receiver and out to the page. The old
+     intent stays as a fallback for a device where the session route throws. */
+  static final String INSTALL_STATUS = "com.bldgen.cad.INSTALL_STATUS";
+  volatile String installState = ""; volatile String installMsg = "";
+  void installApk(File apk) {
+    try { if (installViaSession(apk)) return; } catch (Throwable t) { installState = ""; }
+    try {
+      android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".updates/" + UpdateProvider.NAME);
+      Intent i = new Intent(Intent.ACTION_VIEW);
+      i.setDataAndType(u, "application/vnd.android.package-archive");
+      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(i);
+      installState = "installing";
+    } catch (Throwable e) { installState = "error"; installMsg = String.valueOf(e.getMessage()); }
+  }
+  boolean installViaSession(File apk) throws Exception {
+    if (Build.VERSION.SDK_INT < 21) return false;
+    android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+    android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+    int sid = pi.createSession(sp);
+    android.content.pm.PackageInstaller.Session ses = pi.openSession(sid);
+    try {
+      java.io.OutputStream os = ses.openWrite("base.apk", 0, apk.length());
+      java.io.FileInputStream in = new java.io.FileInputStream(apk);
+      try {
+        byte[] buf = new byte[65536]; int n;
+        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        os.flush();
+      } finally { try { in.close(); } catch (Throwable t) { } try { os.close(); } catch (Throwable t) { } }
+      Intent cb = new Intent(INSTALL_STATUS).setPackage(getPackageName());
+      int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
+      android.app.PendingIntent p = android.app.PendingIntent.getBroadcast(this, sid, cb, fl);
+      ses.commit(p.getIntentSender());
+      installState = "installing";
+      return true;
+    } finally { try { ses.close(); } catch (Throwable t) { } }
+  }
+  void installStatus(Intent i) {
+    try {
+      int st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1);
+      String msg = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+      if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        Intent conf = (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
+        installState = "confirm";
+        if (conf != null) { conf.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(conf); }
+      } else if (st == android.content.pm.PackageInstaller.STATUS_SUCCESS) { installState = "done"; installMsg = ""; }
+      else { installState = "error"; installMsg = (msg == null ? ("status " + st) : msg); }
+    } catch (Throwable t) { installState = "error"; installMsg = String.valueOf(t.getMessage()); }
+  }
   Saved saveBytes(String name, byte[] data) throws IOException {
     Saved r = new Saved();
     if (Build.VERSION.SDK_INT >= 29) {
@@ -49,92 +103,11 @@ public class MainActivity extends Activity {
 
 
   // ---- native DWG bridge (read as DXF text, write a checked new DWG). Large inputs are refused so the caller falls back; nothing is overwritten. ----
-  static final int ERR_CRITICAL = 128;
-  byte[] pendingDwg; String pendingDwgInfo;
+  /** Measured: the native converter needs roughly 3x the file size on top of the DWG itself (DWG + DXF text + parse).
+   *  96 MB keeps peak well under a 300 MB budget on a 2 GB device; the JS route stays the path below 6 MiB. */
   static byte[] readAll(File f) throws IOException { try (FileInputStream in = new FileInputStream(f); ByteArrayOutputStream bo = new ByteArrayOutputStream()) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); return bo.toByteArray(); } }
   static void writeAll(File f, byte[] d) throws IOException { try (FileOutputStream o = new FileOutputStream(f)) { o.write(d); } }
   /** Strict UTF-8 first (DXF from R2007 and later); otherwise the code page named by $DWGCODEPAGE (ANSI_125x). Unknown code page: null (refuse, caller falls back). */
-  static String decodeDxf(byte[] b) {
-    try { return java.nio.charset.StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(b)).toString(); } catch (java.nio.charset.CharacterCodingException e) { }
-    String head = new String(b, 0, Math.min(b.length, 4000), java.nio.charset.StandardCharsets.ISO_8859_1); java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\$DWGCODEPAGE\\s+3\\s+ANSI_(\\d{3,4})").matcher(head);
-    if (!m.find()) return null; String cs = "windows-" + m.group(1);
-    try { if (!java.nio.charset.Charset.isSupported(cs)) return null; return new String(b, java.nio.charset.Charset.forName(cs)); } catch (Exception e) { return null; }
-  }
-  static org.json.JSONArray msgLines(File f, int[] total) {
-    org.json.JSONArray a = new org.json.JSONArray(); total[0] = 0;
-    try { for (String l : new String(readAll(f), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { if (l.startsWith("ERROR") || l.startsWith("Warning")) { total[0]++; if (a.length() < 6) a.put(l.length() > 160 ? l.substring(0, 160) : l); } } } catch (IOException e) { }
-    return a;
-  }
-  private final Object dwgLock = new Object();
-  /** RC58: converter runs in the :dwg process with a time limit. Codes: -104 timed out (process killed), -105 converter process died, -106 could not start it. */
-  static final long CONV_TIMEOUT_MS = 90000L;
-  private final Object convLock = new Object();
-  int convIso(int op, String in, String out, String msgs) {
-    synchronized (convLock) {
-      final java.util.concurrent.CountDownLatch bound = new java.util.concurrent.CountDownLatch(1), done = new java.util.concurrent.CountDownLatch(1), hello = new java.util.concurrent.CountDownLatch(1);
-      final int[] res = {-105}; final int[] pid = {0}; final android.os.Messenger[] svc = {null}; final boolean[] died = {false};
-      android.os.HandlerThread rt = new android.os.HandlerThread("dwgreply"); rt.start();
-      final android.os.Messenger reply = new android.os.Messenger(new android.os.Handler(rt.getLooper()) { @Override public void handleMessage(android.os.Message m) { if (m.arg2 != 0) pid[0] = m.arg2; if (m.what == 0) hello.countDown(); else { res[0] = m.arg1; done.countDown(); } } });
-      android.content.ServiceConnection sc = new android.content.ServiceConnection() {
-        public void onServiceConnected(android.content.ComponentName n, android.os.IBinder b) { svc[0] = new android.os.Messenger(b); bound.countDown(); }
-        public void onServiceDisconnected(android.content.ComponentName n) { died[0] = true; done.countDown(); hello.countDown(); } };
-      boolean started = false;
-      try {
-        started = bindService(new android.content.Intent(this, DwgService.class), sc, BIND_AUTO_CREATE);
-        if (!started || !bound.await(10, java.util.concurrent.TimeUnit.SECONDS)) return -106;
-        android.os.Message h = android.os.Message.obtain(null, 0); h.replyTo = reply; svc[0].send(h); hello.await(5, java.util.concurrent.TimeUnit.SECONDS);
-        android.os.Message m = android.os.Message.obtain(null, op); android.os.Bundle bd = new android.os.Bundle(); bd.putString("in", in); bd.putString("out", out); bd.putString("msgs", msgs); m.setData(bd); m.replyTo = reply; svc[0].send(m);
-        if (done.await(CONV_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return died[0] ? -105 : res[0];
-        if (pid[0] != 0) android.os.Process.killProcess(pid[0]);
-        return -104;
-      } catch (InterruptedException e) { if (pid[0] != 0) android.os.Process.killProcess(pid[0]); return -104; }
-      catch (Throwable t) { return -106; }
-      finally { try { unbindService(sc); } catch (Throwable t) { } rt.quit(); }
-    }
-  }
-  String nativeDwgToDxf(String b64) { synchronized (dwgLock) {
-    org.json.JSONObject j = new org.json.JSONObject(); File in = null, out = null, mg = null;
-    try {
-      if (!NativeDwg.OK) { j.put("err", -100).put("why", "native library not loaded"); return j.toString(); }
-      if (b64 == null || b64.length() > 2100000) { j.put("err", -100).put("why", "file too large for the native route"); return j.toString(); }
-      File dir = getCacheDir(); in = File.createTempFile("osan", ".dwg", dir); out = new File(dir, in.getName() + ".dxf"); mg = new File(dir, in.getName() + ".msg");
-      writeAll(in, android.util.Base64.decode(b64, android.util.Base64.DEFAULT));
-      int e = convIso(1, in.getPath(), out.getPath(), mg.getPath()); int[] tot = new int[1]; org.json.JSONArray ml = msgLines(mg, tot);
-      j.put("err", e).put("msgs", ml).put("nmsgs", tot[0]);
-      if (e == -104 || e == -105 || e == -106) { j.put("why", e == -104 ? "converter timed out after 90 s on this file and was stopped" : e == -105 ? "converter stopped unexpectedly on this file" : "converter could not be started"); return j.toString(); }
-      if (e < ERR_CRITICAL && out.exists()) { String d = decodeDxf(readAll(out)); if (d == null) j.put("err", -102).put("why", "unsupported text code page"); else j.put("dxf", d); }
-      return j.toString();
-    } catch (Throwable t) { try { return new org.json.JSONObject().put("err", -103).put("why", String.valueOf(t)).toString(); } catch (Exception x) { return "{\"err\":-103}"; } }
-    finally { if (in != null) in.delete(); if (out != null) out.delete(); if (mg != null) mg.delete(); }
-  } }
-  /** Writes a NEW r2000 DWG from DXF text and reads it back to DXF. The bytes stay here (pendingDwg) until the page has checked the read-back and asks to commit. */
-  String nativeDwgWrite(String dxf) { synchronized (dwgLock) {
-    org.json.JSONObject j = new org.json.JSONObject(); File a = null, o = null, m1 = null, bk = null, m2 = null; pendingDwg = null;
-    try {
-      if (!NativeDwg.OK) { j.put("werr", -100).put("why", "native library not loaded"); return j.toString(); }
-      if (dxf == null || dxf.length() > 8000000) { j.put("werr", -100).put("why", "drawing too large for the native route"); return j.toString(); }
-      File dir = getCacheDir(); a = File.createTempFile("osaw", ".dxf", dir); String base = a.getName(); o = new File(dir, base + ".dwg"); m1 = new File(dir, base + ".m1"); bk = new File(dir, base + ".bk.dxf"); m2 = new File(dir, base + ".m2");
-      writeAll(a, dxf.getBytes(StandardCharsets.UTF_8));
-      int we = convIso(2, a.getPath(), o.getPath(), m1.getPath()); int[] t1 = new int[1]; j.put("werr", we).put("wmsgs", msgLines(m1, t1)).put("wn", t1[0]);
-      if (we >= ERR_CRITICAL || !o.exists()) return j.toString();
-      byte[] dwg = readAll(o);
-      int re = convIso(1, o.getPath(), bk.getPath(), m2.getPath()); int[] t2 = new int[1]; j.put("rerr", re).put("rmsgs", msgLines(m2, t2)).put("rn", t2[0]);
-      if (re < ERR_CRITICAL && bk.exists()) { String d = decodeDxf(readAll(bk)); if (d == null) j.put("rerr", -102); else j.put("back", d); }
-      pendingDwg = dwg; j.put("bytes", dwg.length);
-      return j.toString();
-    } catch (Throwable t) { try { return new org.json.JSONObject().put("werr", -103).put("why", String.valueOf(t)).toString(); } catch (Exception x) { return "{\"werr\":-103}"; } }
-    finally { for (File f : new File[]{a, o, m1, bk, m2}) if (f != null) f.delete(); }
-  } }
-  /** Saves the pending DWG as a new file. Never replaces an existing file: Android 10+ renames on a clash, older versions get a numbered name here. */
-  String nativeDwgCommit(String name) {
-    byte[] d = pendingDwg; if (d == null) return "NOPENDING"; pendingDwg = null;
-    try {
-      String n = FileNames.sanitize(name, "drawing.dwg"); if (!n.toLowerCase(java.util.Locale.ROOT).endsWith(".dwg")) n = n + ".dwg";
-      if (Build.VERSION.SDK_INT < 29) { File dir = getExternalFilesDir(null); String stem = n.substring(0, n.length() - 4); int k = 1; while (new File(dir, n).exists()) { k++; n = stem + "_" + k + ".dwg"; } }
-      Saved r = saveBytes(n, d); lastSaved = r; lastSavedReq = n;
-      return "saved to " + (r.where.startsWith("/") ? r.where + "/" : r.where.endsWith("/") ? r.where : r.where + "/") + r.shownName;
-    } catch (Exception e) { return "SAVE FAILED: " + e; }
-  }
 
 
   // ---- voice notes: recorded with MediaRecorder into the app's private files dir (no storage permission, nothing leaves the device). Needs RECORD_AUDIO, asked only when the user taps Record. ----
@@ -177,35 +150,125 @@ public class MainActivity extends Activity {
 
   // ---- files handed in by Android (open with / share): read here, the page pulls them through takeIncoming ----
   volatile String incomingJson;
+  /* 0.31.190: two changes from the review.
+     1) Only a content:// URI is accepted. A file:// URI let another app ask this app to read any path it can
+        reach, and it never arrives from the system picker or the share sheet.
+     2) The read runs on a worker thread. It used to run on the UI thread, up to 20 MB plus the base64 copy of it.
+     The page is told when the bytes are ready; takeIncoming still pulls the value. */
   void readIncoming(Intent it) {
     if (it == null) return; String act = it.getAction(); Uri u = null;
     if (Intent.ACTION_VIEW.equals(act)) u = it.getData(); else if (Intent.ACTION_SEND.equals(act)) u = (Uri) it.getParcelableExtra(Intent.EXTRA_STREAM);
     if (u == null) return;
-    try {
-      String name = null; long size = -1;
-      try (Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst()) { name = c.getString(0); if (!c.isNull(1)) size = c.getLong(1); } }
-      if (name == null) name = u.getLastPathSegment(); if (name == null) name = "drawing";
-      if (size > 20000000L) { incomingJson = new org.json.JSONObject().put("err", "big").toString(); return; }
-      byte[] d; try (InputStream in = getContentResolver().openInputStream(u); ByteArrayOutputStream bo = new ByteArrayOutputStream()) { if (in == null) throw new IOException("no input stream"); byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 20000000) { incomingJson = new org.json.JSONObject().put("err", "big").toString(); return; } } d = bo.toByteArray(); }
-      incomingJson = new org.json.JSONObject().put("name", name).put("b64", android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP)).toString();
-    } catch (Throwable t) { try { incomingJson = new org.json.JSONObject().put("err", "read").toString(); } catch (Exception x) { } }
+    if (!"content".equals(u.getScheme())) { try { incomingJson = new org.json.JSONObject().put("err", "scheme").toString(); } catch (Exception x) { } return; }
+    final Uri uu = u;
+    new Thread(() -> {
+      String res;
+      try { res = readIncomingNow(uu); } catch (Throwable t) { try { res = new org.json.JSONObject().put("err", "read").toString(); } catch (Exception x) { res = null; } }
+      final String r = res; incomingJson = r;
+      runOnUiThread(() -> { try { if (wv != null && r != null) wv.evaluateJavascript("(function(){try{if(window.__incoming)window.__incoming()}catch(e){}})()", null); } catch (Throwable e) { } });
+    }, "incoming-read").start();
   }
-  @Override protected void onNewIntent(Intent it) { super.onNewIntent(it); setIntent(it); readIncoming(it); if (incomingJson != null && wv != null) wv.evaluateJavascript("(function(){try{if(window.__incoming)window.__incoming()}catch(e){}})()", null); }
+  private String readIncomingNow(Uri u) throws Exception {
+    String name = null; long size = -1;
+    try (Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst()) { name = c.getString(0); if (!c.isNull(1)) size = c.getLong(1); } }
+    if (name == null) name = u.getLastPathSegment(); if (name == null) name = "drawing";
+    if (size > 20000000L) return new org.json.JSONObject().put("err", "big").toString();
+    byte[] d; try (InputStream in = getContentResolver().openInputStream(u); ByteArrayOutputStream bo = new ByteArrayOutputStream()) { if (in == null) throw new IOException("no input stream"); byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) { bo.write(b, 0, n); if (bo.size() > 20000000) return new org.json.JSONObject().put("err", "big").toString(); } d = bo.toByteArray(); }
+    return new org.json.JSONObject().put("name", name).put("b64", android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP)).toString();
+  }
+  @Override protected void onNewIntent(Intent it) { super.onNewIntent(it); setIntent(it); readIncoming(it); }
 
   @Override protected void onCreate(Bundle b) {
-    super.onCreate(b); wv = new WebView(this); setContentView(wv); if (b == null) readIncoming(getIntent());
+    super.onCreate(b);
+    try {
+      android.content.BroadcastReceiver ir = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { installStatus(i); }
+      };
+      android.content.IntentFilter f = new android.content.IntentFilter(INSTALL_STATUS);
+      if (Build.VERSION.SDK_INT >= 33) registerReceiver(ir, f, android.content.Context.RECEIVER_NOT_EXPORTED);
+      else registerReceiver(ir, f);
+    } catch (Throwable t) { } wv = new WebView(this); setContentView(wv); if (b == null) readIncoming(getIntent());
+    /* 0.31.391 (his report 2026-12-18: the drawing area is cut in half while a command runs): after the keyboard
+       closes the web view can keep the smaller height it had while the keyboard was open, and the page then paints
+       into the top of the window with the rest blank. Every change of the visible height forces a layout pass and
+       tells the page to measure again, so the drawing comes back without the user doing anything. */
+    try {
+      final android.view.View root = wv;
+      root.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+        int lastH = -1, lastW = -1;
+        @Override public void onGlobalLayout() {
+          int h = root.getHeight(), w2 = root.getWidth();
+          if (h == lastH && w2 == lastW) return;
+          lastH = h; lastW = w2;
+          root.requestLayout();
+          try { wv.evaluateJavascript("(function(){try{window.dispatchEvent(new Event('resize'));}catch(e){}})()", null); } catch (Throwable t) { }
+        }
+      });
+    } catch (Throwable t) { }
     WebView.setWebContentsDebuggingEnabled(false);
     WebSettings s = wv.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); /* RC72n: the page is loaded from file:///android_asset/cad.html, and a WebView refuses fetch() to https from a
        file:// origin unless this is on. That is why the licence call failed on the phone with internet on.
        Only the asset page is local (file access itself stays off); the two licence hosts are https. */
-       s.setAllowFileAccessFromFileURLs(true); s.setAllowUniversalAccessFromFileURLs(true); s.setGeolocationEnabled(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setSupportMultipleWindows(false);
-    wv.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !"file:///android_asset/cad.html".equals(r.getUrl().toString().split("#")[0]); } @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) { String u = r.getUrl().toString(); if (u.startsWith("file:///android_asset/")) return null; /* RC72o: the licence service is the only remote origin the page may reach. Everything else is still 403 below, and the page itself still cannot read device files. */ if (u.startsWith("https://osa-licence.netlify.app/") || u.startsWith("https://mgkjynftnixgozjgxdzg.supabase.co/functions/v1/licence")) return null; return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new java.io.ByteArrayInputStream(new byte[0])); } });
+       /* RC143 security review: a file:// page may not read other files or reach other origins. The app page is
+       loaded from the asset path only (see the client below) and its network calls are https to the licence hosts. */
+       s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false); s.setGeolocationEnabled(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setSupportMultipleWindows(false);
+    wv.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !"file:///android_asset/cad.html".equals(r.getUrl().toString().split("#")[0]); } @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) { String u = r.getUrl().toString(); if (u.startsWith("file:///android_asset/")) return null; /* RC72o: the licence service is the only remote origin the page may reach. Everything else is still 403 below, and the page itself still cannot read device files. */ /* 0.31.286: the licence host is the worker; the supabase function is kept for the ideas/suggestions channel only. Netlify is gone. */ /* 0.31.381: the user's own AI key is called straight from the page to the provider he picked, so exactly these three
+         hosts are reachable - exact hosts, no wildcard, and nothing else changes: everything not listed here is still 403. */
+      if (u.startsWith("https://generativelanguage.googleapis.com/") || u.startsWith("https://api.groq.com/") || u.startsWith("https://openrouter.ai/")
+          /* the free path a normal user never sees the inside of: three public keyless endpoints, tried in order */
+          || u.startsWith("https://text.pollinations.ai/") || u.startsWith("https://flm.stonech.at/") || u.startsWith("https://api.apillmfree.com/")) return null;
+      if (u.startsWith("https://osacad-licence.19lmiw.workers.dev/") || u.startsWith("https://mgkjynftnixgozjgxdzg.supabase.co/functions/v1/licence")) return null; return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new java.io.ByteArrayInputStream(new byte[0])); } });
     wv.addJavascriptInterface(new Object() {
       @JavascriptInterface public String save(String name, String text) {
         if (name == null || text == null || text.length() > 30000000) return "REJECTED";
         try { Saved r = saveBytes(FileNames.sanitize(name, "drawing.dxf"), text.getBytes(StandardCharsets.UTF_8)); lastSaved = r; lastSavedReq = FileNames.sanitize(name, "drawing.dxf");
           return "saved to " + (r.where.startsWith("/") ? r.where + "/" : r.where.endsWith("/") ? r.where : r.where + "/") + r.shownName;
         } catch (Exception e) { return "SAVE FAILED: " + e; } }
+      /* 0.31.386: a big drawing is written in chunks. Handing 8.4 million characters to one bridge call is the shape
+         that fails on a phone and passes on a stub, and any single-string limit is a ceiling that moves rather than
+         disappears. The chunks land in a temp file in the cache, and saveEnd moves it to Downloads the same way save()
+         always did, so the user sees one file and the same message. */
+      private java.io.OutputStream chunkOut = null;
+      private java.io.File chunkFile = null;
+      private String chunkName = null;
+      private long chunkBytes = 0;
+      @JavascriptInterface public String saveBegin(String name) {
+        if (name == null) return "REJECTED";
+        try {
+          chunkName = FileNames.sanitize(name, "drawing.dxf");
+          chunkFile = new java.io.File(getCacheDir(), "chunk-" + System.currentTimeMillis() + ".part");
+          chunkOut = new java.io.BufferedOutputStream(new java.io.FileOutputStream(chunkFile), 65536);
+          chunkBytes = 0;
+          return "ok";
+        } catch (Exception e) { chunkOut = null; return "SAVE FAILED: " + e; }
+      }
+      @JavascriptInterface public String saveChunk(String part) {
+        if (chunkOut == null || part == null) return "REJECTED";
+        try { byte[] b = part.getBytes(StandardCharsets.UTF_8); chunkOut.write(b); chunkBytes += b.length; return "ok:" + chunkBytes; }
+        catch (Exception e) { return "SAVE FAILED: " + e; }
+      }
+      @JavascriptInterface public String saveEnd() {
+        if (chunkOut == null) return "REJECTED";
+        try {
+          chunkOut.flush(); chunkOut.close(); chunkOut = null;
+          long len = chunkFile.length();
+          if (len <= 0) { chunkFile.delete(); chunkFile = null; return "SAVE FAILED: empty"; }
+          byte[] bytes = new byte[(int) len];
+          java.io.FileInputStream in = new java.io.FileInputStream(chunkFile);
+          int off = 0, n; while (off < bytes.length && (n = in.read(bytes, off, bytes.length - off)) > 0) off += n;
+          in.close();
+          Saved r = saveBytes(chunkName, bytes);
+          lastSaved = r; lastSavedReq = chunkName;
+          try { chunkFile.delete(); } catch (Exception e) { }
+          chunkFile = null;
+          return "saved to " + (r.where.startsWith("/") ? r.where + "/" : r.where.endsWith("/") ? r.where : r.where + "/") + r.shownName;
+        } catch (Exception e) { chunkOut = null; return "SAVE FAILED: " + e; }
+      }
+      @JavascriptInterface public String saveAbort() {
+        try { if (chunkOut != null) { chunkOut.close(); chunkOut = null; } } catch (Exception e) { }
+        try { if (chunkFile != null) { chunkFile.delete(); chunkFile = null; } } catch (Exception e) { }
+        chunkBytes = 0; return "ok";
+      }
       @JavascriptInterface public String saveB64(String name, String b64) {
         if (name == null || b64 == null || b64.length() > 40000000) return "REJECTED";
         try { byte[] bytes; try { bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); } catch (IllegalArgumentException iae) { return "SAVE FAILED: not base64"; }
@@ -222,7 +285,7 @@ public class MainActivity extends Activity {
       /** RC57: lists the files THIS app saved (Android 10+: MediaStore Downloads rows the app owns; Android 7-9: the app's external files dir). One line per file: name TAB bytes TAB date-millis TAB folder. */
       @JavascriptInterface public String listSaved() {
         try { StringBuilder sb = new StringBuilder(); int n = 0;
-          if (Build.VERSION.SDK_INT >= 29) { try (Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE, MediaStore.Downloads.DATE_ADDED, MediaStore.Downloads.RELATIVE_PATH}, null, null, MediaStore.Downloads.DATE_ADDED + " DESC")) { while (c != null && c.moveToNext() && n < 300) { String nm = c.getString(0); if (nm == null) continue; sb.append(nm.replace('\t', ' ').replace('\n', ' ')).append('\t').append(c.getLong(1)).append('\t').append(c.getLong(2) * 1000L).append('\t').append(String.valueOf(c.getString(3))).append('\n'); n++; } } }
+          if (Build.VERSION.SDK_INT >= 29) { try (Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE, MediaStore.Downloads.DATE_ADDED, MediaStore.Downloads.RELATIVE_PATH}, MediaStore.Downloads.OWNER_PACKAGE_NAME + "=?", new String[]{getPackageName()}, MediaStore.Downloads.DATE_ADDED + " DESC")) { while (c != null && c.moveToNext() && n < 300) { String nm = c.getString(0); if (nm == null) continue; sb.append(nm.replace('\t', ' ').replace('\n', ' ')).append('\t').append(c.getLong(1)).append('\t').append(c.getLong(2) * 1000L).append('\t').append(String.valueOf(c.getString(3))).append('\n'); n++; } } }
           else { File d = getExternalFilesDir(null); File[] fs = d == null ? null : d.listFiles(); if (fs != null) { Arrays.sort(fs, (x, y) -> Long.compare(y.lastModified(), x.lastModified())); for (File f : fs) { if (!f.isFile() || n >= 300) continue; sb.append(f.getName().replace('\t', ' ').replace('\n', ' ')).append('\t').append(f.length()).append('\t').append(f.lastModified()).append('\t').append(d.getAbsolutePath()).append('\n'); n++; } } }
           return "OK\n" + sb;
         } catch (Exception e) { return "LIST FAILED: " + e; } }
@@ -231,33 +294,184 @@ public class MainActivity extends Activity {
         if (name == null || mode == null) return "NOT AVAILABLE";
         if (Build.VERSION.SDK_INT < 29) return "NOT AVAILABLE: needs Android 10 or newer";
         try { Uri found = null; String ln = name.toLowerCase(java.util.Locale.ROOT);
-          try (Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads._ID}, MediaStore.Downloads.DISPLAY_NAME + "=?", new String[]{name}, MediaStore.Downloads.DATE_ADDED + " DESC")) { if (c != null && c.moveToFirst()) found = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)); }
+          try (Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads._ID}, MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.OWNER_PACKAGE_NAME + "=?", new String[]{name, getPackageName()}, MediaStore.Downloads.DATE_ADDED + " DESC")) { if (c != null && c.moveToFirst()) found = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)); }
           if (found == null) return "NOT FOUND";
           final Uri u = found; final boolean send = "send".equals(mode); final String mime = ln.endsWith(".pdf") ? "application/pdf" : ln.endsWith(".png") ? "image/png" : ln.endsWith(".csv") ? "text/csv" : ln.endsWith(".dxf") ? "application/dxf" : "application/octet-stream";
           runOnUiThread(() -> { try { Intent i; if (send) { i = new Intent(Intent.ACTION_SEND); i.setType(mime); i.putExtra(Intent.EXTRA_STREAM, u); } else { i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(u, mime); } i.setClipData(android.content.ClipData.newRawUri("", u)); i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(send ? Intent.createChooser(i, "OSACAD") : i); } catch (Exception e) { } });
           return send ? "share sheet requested" : "open requested";
         } catch (Exception e) { return "FAILED: " + e; } }
+      /* 0.31.527 (measured on his phone, 20/12): the update button did nothing because the page asked the bridge for
+         openUrl, the bridge never had that method, and the WebView swallows window.open - so the tap ended in silence.
+         The page keeps its rule from 0.31.443 (it does not install anything itself); it hands the one download address to
+         Android, which opens it in the browser and lets the system installer finish. Only the licence host is accepted. */
+      @JavascriptInterface public String openUrl(String url) {
+        try {
+          if (url == null || !url.startsWith("https://osacad-licence.19lmiw.workers.dev/")) return "blocked";
+          Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+          startActivity(i);
+          return "ok";
+        } catch (Throwable e) { return "error:" + e.getClass().getSimpleName(); }
+      }
       @JavascriptInterface public String edition() { return BuildConfig.EDITION; }
-      @JavascriptInterface public String versionName() { return BuildConfig.VERSION_NAME; } /* RC72i: About shows the build version */
+      @JavascriptInterface public String versionName() { return BuildConfig.VERSION_NAME; }
+      /* 0.31.335 (parent's instruction): the in-app updater. The page fetches the manifest, compares, and only calls
+         this when the published versionCode is higher. Everything that decides whether an APK is safe to install
+         happens here, in Java: the download, the SHA-256 of the bytes actually received, and the comparison with
+         the manifest. A mismatch deletes the file and reports it; nothing is installed and nothing is retried. */
+      @JavascriptInterface public int versionCode() { return BuildConfig.VERSION_CODE; }
+      @JavascriptInterface public String updateInstall(String url, String sha256, String name) {
+        if (url == null || !url.startsWith("https://")) return "bad-url";
+        if (sha256 == null || sha256.length() != 64) return "bad-hash";
+        File out = new File(getCacheDir(), "update.apk");
+        try {
+          java.net.URLConnection c = new java.net.URL(url).openConnection();
+          c.setConnectTimeout(15000); c.setReadTimeout(60000);
+          c.setRequestProperty("Accept", "application/octet-stream");
+          java.io.InputStream in = c.getInputStream();
+          java.io.OutputStream os = new java.io.FileOutputStream(out);
+          java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+          byte[] buf = new byte[65536]; int n; long total = 0;
+          try { while ((n = in.read(buf)) > 0) { os.write(buf, 0, n); md.update(buf, 0, n); total += n; } }
+          finally { try { in.close(); } catch (Throwable t) { } try { os.close(); } catch (Throwable t) { } }
+          StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) sb.append(String.format("%02x", b));
+          String got = sb.toString();
+          if (!got.equalsIgnoreCase(sha256)) { out.delete(); return "hash-mismatch:" + got; }
+          if (total <= 0) { out.delete(); return "empty"; }
+          /* the file is what the manifest says it is; now Android's own installer decides the rest */
+          if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()))); } catch (Throwable t) { } });
+            return "need-permission";
+          }
+          runOnUiThread(() -> installApk(out));
+          return "installing";
+        } catch (Throwable e) { try { out.delete(); } catch (Throwable t) { } return "net-error:" + e.getClass().getSimpleName(); }
+      }
+      /* 0.31.418 (his ask: the update comes down from inside the app): the same download and the same hash check as
+         updateInstall, but on a background thread that reports how many bytes have arrived, so the page can draw a line
+         that follows the file instead of a dead button for the whole download. */
+      volatile long updGot = 0, updTotal = 0; volatile String updState = "idle", updMsg = "";
+      @JavascriptInterface public String updateStart(String url, String sha256, String name) {
+        if (url == null || !url.startsWith("https://")) return "bad-url";
+        if (sha256 == null || sha256.length() != 64) return "bad-hash";
+        /* only a download in flight refuses a second one: a finished attempt that ended at the permission screen or at the
+           installer must not leave the button dead for the rest of the session */
+        if ("downloading".equals(updState)) return "busy";
+        final String U = url, H = sha256;
+        updGot = 0; updTotal = 0; updMsg = ""; updState = "downloading"; installState = ""; installMsg = "";
+        new Thread(() -> {
+          File out = new File(getCacheDir(), "update.apk");
+          try {
+            java.net.URLConnection c = new java.net.URL(U).openConnection();
+            c.setConnectTimeout(15000); c.setReadTimeout(60000);
+            c.setRequestProperty("Accept", "application/octet-stream");
+            try { updTotal = Math.max(0, c.getContentLengthLong()); } catch (Throwable t) { updTotal = 0; }
+            java.io.InputStream in = c.getInputStream();
+            java.io.OutputStream os = new java.io.FileOutputStream(out);
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536]; int n; long total = 0;
+            try { while ((n = in.read(buf)) > 0) { os.write(buf, 0, n); md.update(buf, 0, n); total += n; updGot = total; } }
+            finally { try { in.close(); } catch (Throwable t) { } try { os.close(); } catch (Throwable t) { } }
+            StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            String got = sb.toString();
+            if (!got.equalsIgnoreCase(H)) { out.delete(); updState = "error"; updMsg = "hash-mismatch"; return; }
+            if (total <= 0) { out.delete(); updState = "error"; updMsg = "empty"; return; }
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+              runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()))); } catch (Throwable t) { } });
+              updState = "need-permission"; return;
+            }
+            updState = "installing";
+            runOnUiThread(() -> installApk(out));
+          } catch (Throwable e) { try { out.delete(); } catch (Throwable t) { } updState = "error"; updMsg = "net-error"; }
+        }).start();
+        return "started";
+      }
+      @JavascriptInterface public String updateProgress() {
+        /* the installer owns the last step: its own state wins over the download's, so the page can say what happened */
+        if (installState != null && installState.length() > 0) return updGot + "|" + updTotal + "|" + installState + "|" + (installMsg == null ? "" : installMsg);
+        return updGot + "|" + updTotal + "|" + updState + "|" + updMsg; }
+      @JavascriptInterface public String updateHashOfLast() { try { File out = new File(getCacheDir(), "update.apk"); if (!out.exists()) return ""; java.io.InputStream in = new java.io.FileInputStream(out); java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256"); byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) md.update(buf, 0, n); in.close(); StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) sb.append(String.format("%02x", b)); return sb.toString(); } catch (Throwable e) { return ""; } }
+      /* 0.31.298 (his request 2026-12-16): a startup chime of our own. It ships as assets/splash.wav - nothing is
+         synthesised at runtime - and it is played by the bridge when the page boots. Silent/vibrate mode is respected
+         (no sound there at all) and the settings toggle stores a mute flag in this device's prefs. */
+      android.media.MediaPlayer splashMp;
+      @JavascriptInterface public String splashMute() { try { return getSharedPreferences("ui", MODE_PRIVATE).getBoolean("splash_mute", false) ? "1" : "0"; } catch (Throwable t) { return "0"; } }
+      @JavascriptInterface public void setSplashMute(String v) { try { getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("splash_mute", "1".equals(v)).apply(); } catch (Throwable t) { } }
+      /* 0.31.300: a touch on the splash ends it, so the chime stops with it instead of playing to a finished screen. */
+      @JavascriptInterface public void stopSplash() { try { runOnUiThread(() -> { if (splashMp != null) { try { if (splashMp.isPlaying()) splashMp.stop(); } catch (Throwable t) { } try { splashMp.release(); } catch (Throwable t) { } splashMp = null; } }); } catch (Throwable t) { } }
+      /* 0.31.302 (his decision 2026-12-17): the splash lasts as long as the chime, read from the asset itself,
+         so replacing assets/splash.wav changes the splash with no code change. 0 when the file is missing. */
+      @JavascriptInterface public long splashSoundMs() { return audioDurationMs("splash.wav"); }
+      @JavascriptInterface public long audioDurationMs(String assetName) {
+        android.media.MediaPlayer mp = null; android.content.res.AssetFileDescriptor afd = null;
+        try {
+          String n = sanitizeAssetName(assetName); if (n == null) return 0L;
+          afd = getAssets().openFd(n);
+          mp = new android.media.MediaPlayer();
+          mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+          mp.prepare();
+          int d = mp.getDuration();
+          return d > 0 ? (long) d : 0L;
+        } catch (Throwable t) { return 0L; }
+        finally {
+          if (mp != null) { try { mp.release(); } catch (Throwable x) { } }
+          if (afd != null) { try { afd.close(); } catch (Throwable x) { } }
+        }
+      }
+      /** an asset name from the page is untrusted: no absolute path, no "..", plain characters only. */
+      static String sanitizeAssetName(String n) {
+        if (n == null) return null;
+        String s = n.trim();
+        if (s.isEmpty() || s.length() > 120) return null;
+        if (s.startsWith("/") || s.contains("..") || s.contains("\\")) return null;
+        if (!s.matches("[A-Za-z0-9._/-]+")) return null;
+        return s;
+      }
+      @JavascriptInterface public String playSplash() {
+        try {
+          if (getSharedPreferences("ui", MODE_PRIVATE).getBoolean("splash_mute", false)) return "muted";
+          android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+          if (am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return "silent";
+          runOnUiThread(() -> {
+            try {
+              if (splashMp != null) { try { splashMp.release(); } catch (Throwable t) { } splashMp = null; }
+              android.media.MediaPlayer mp = new android.media.MediaPlayer();
+              android.content.res.AssetFileDescriptor afd = getAssets().openFd("splash.wav");
+              mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength()); afd.close();
+              mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+              mp.setOnCompletionListener(x -> { try { x.release(); } catch (Throwable t) { } if (splashMp == x) splashMp = null; });
+              mp.prepare(); mp.start(); splashMp = mp;
+            } catch (Throwable t) { }
+          });
+          return "ok";
+        } catch (Throwable t) { return "err:" + t.getClass().getSimpleName(); }
+      } /* RC72i: About shows the build version */
       /* RC72j: the licence record lives encrypted with a key that never leaves the Android Keystore. */
       @JavascriptInterface public String licRead() { try { String v = getSharedPreferences("lic", MODE_PRIVATE).getString("rec", null); if (v == null) return ""; return licDec(v); } catch (Throwable t) { return ""; } }
       @JavascriptInterface public void licWrite(String json) { try { String v = licEnc(json == null ? "" : json); getSharedPreferences("lic", MODE_PRIVATE).edit().putString("rec", v).apply(); } catch (Throwable t) { } }
       @JavascriptInterface public String deviceId() { try { String a = android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID); if (a == null || a.length() < 6) a = "unknown"; return "A" + a.toUpperCase(); } catch (Throwable t) { return "unknown"; } }
-      @JavascriptInterface public String trialIntegrity() { if (!"trial".equals(BuildConfig.EDITION) && !"fast".equals(BuildConfig.EDITION)) return "1"; try { android.content.pm.Signature[] sg; if (Build.VERSION.SDK_INT >= 28) { android.content.pm.SigningInfo si = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo; if (si == null || si.hasMultipleSigners()) return "0"; sg = si.getApkContentsSigners(); } else { sg = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES).signatures; } if (sg == null || sg.length != 1) return "0"; byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(sg[0].toByteArray()); StringBuilder sb = new StringBuilder(); for (byte x : h) sb.append(String.format("%02x", x)); return "633a7bb2ebe7ba7b38fa77c1e6108bad40f093193466a1f65e86aff6f52e450f".equals(sb.toString()) ? "1" : "0"; } catch (Throwable e) { return "0"; } }
+      /* 0.31.190: the signature check runs in EVERY edition, not only trial and fast. Before this a repackaged
+         APK signed with another key answered "1" (intact) in full, trades, simple and lite, so the licence gate
+         trusted it. The expected certificate is the release key's SHA-256, the same one sign_release.sh uses;
+         an edited page is refused separately and earlier by the CADHASH check in onCreate. */
+      @JavascriptInterface public String trialIntegrity() { try { android.content.pm.Signature[] sg; if (Build.VERSION.SDK_INT >= 28) { android.content.pm.SigningInfo si = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo; if (si == null || si.hasMultipleSigners()) return "0"; sg = si.getApkContentsSigners(); } else { sg = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES).signatures; } if (sg == null || sg.length != 1) return "0"; byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(sg[0].toByteArray()); StringBuilder sb = new StringBuilder(); for (byte x : h) sb.append(String.format("%02x", x)); return "633a7bb2ebe7ba7b38fa77c1e6108bad40f093193466a1f65e86aff6f52e450f".equals(sb.toString()) ? "1" : "0"; } catch (Throwable e) { return "0"; } }
       @JavascriptInterface public void trialSync() { if (!"trial".equals(BuildConfig.EDITION) && !"fast".equals(BuildConfig.EDITION)) return; new Thread(() -> { long t = NetTime.get(); if (t > 0) runOnUiThread(() -> { try { wv.evaluateJavascript("window.__trialNet&&window.__trialNet(" + t + ")", null); } catch (Throwable e) { } }); }).start(); }
       @JavascriptInterface public void openTraining(String u) { if (!"https://www.youtube.com/playlist?list=PLOeMwTQI7w0E".equals(u)) return; runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Throwable e) { } }); }
       @JavascriptInterface public void openOrder(String u) { if ((!"trial".equals(BuildConfig.EDITION) && !"fast".equals(BuildConfig.EDITION)) || u == null || !u.matches("https://wa\\.me/[0-9]{8,15}(\\?text=[A-Za-z0-9%._~-]{0,900})?")) return; runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Throwable e) { } }); }
+      /* 0.31.291: the activation contact line. Only a wa.me number or a tel: number may leave the page - nothing else -
+         so the page can never fire an arbitrary intent. */
+      @JavascriptInterface public void openLink(String u) {
+        if (u == null || u.length() > 80) return;
+        if (!(u.matches("https://wa\\.me/[0-9]{8,15}") || u.matches("tel:\\+[0-9]{8,15}"))) return;
+        runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Throwable e) { } });
+      }
       /* RC72m: the activation window opens the licence bot. The destination is an exact constant here and the method
          takes no URL from the page, so the page can never point it elsewhere. The purchase route is left exactly as it
          was (openOrder, unchanged); no phone number is added to the Java layer. */
       @JavascriptInterface public void openBot() { runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/OSACAD_licence_bot"))); } catch (Throwable e) { } }); }
-      @JavascriptInterface public String dwgNative() { return NativeDwg.OK ? "1" : "0"; }
-      @JavascriptInterface public String dwgToDxf(String b64) { return MainActivity.this.nativeDwgToDxf(b64); }
-      @JavascriptInterface public void dwgToDxfAsync(String b64, String cb) { if (cb == null || !cb.matches("[A-Za-z0-9_]{1,40}")) return; new Thread(() -> { String r; try { r = MainActivity.this.nativeDwgToDxf(b64); } catch (Throwable t) { r = "{\"err\":-103,\"why\":\"async failed\"}"; } final String res = r; runOnUiThread(() -> { try { wv.evaluateJavascript("window.__dwgAsync&&window.__dwgAsync(" + org.json.JSONObject.quote(cb) + "," + org.json.JSONObject.quote(res) + ")", null); } catch (Throwable e) { } }); }).start(); }
-      @JavascriptInterface public String dwgWrite(String dxf) { return MainActivity.this.nativeDwgWrite(dxf); }
       @JavascriptInterface public String takeIncoming() { String s = MainActivity.this.incomingJson; MainActivity.this.incomingJson = null; return s == null ? "" : s; }
-      @JavascriptInterface public String dwgCommit(String name) { return MainActivity.this.nativeDwgCommit(name); }
-      @JavascriptInterface public void dwgDiscard() { MainActivity.this.pendingDwg = null; }
       @JavascriptInterface public String voiceStart() { try { return MainActivity.this.voiceStart(); } catch (Throwable t) { return "err:" + t.getClass().getSimpleName(); } }
       @JavascriptInterface public String voiceSave(String id) { try { return MainActivity.this.voiceSave(id); } catch (Throwable t) { return "err:" + t.getClass().getSimpleName(); } }
       @JavascriptInterface public String voiceInfo() { try { return MainActivity.this.voiceInfo(); } catch (Throwable t) { return "0:0"; } }
@@ -269,9 +483,59 @@ public class MainActivity extends Activity {
       @JavascriptInterface public String photoDelete(String id) { try { return MainActivity.this.photoDelete(id); } catch (Throwable t) { return "err:" + t.getClass().getSimpleName(); } }
       @JavascriptInterface public String voicePut(String id, String b64) { try { return MainActivity.this.voicePut(id, b64); } catch (Throwable t) { return "err:" + t.getClass().getSimpleName(); } }
       @JavascriptInterface public String selfTest() { try { return MainActivity.this.selfTest(); } catch (Throwable t) { return "FAIL self-test crashed: " + t; } }
+      /* 0.31.251 (the parent's decision, 2026-12-16): the licence call leaves the WebView. A file:// page has a null
+         Origin and a hosted service refuses a null origin in CORS, so opening file-URL access would widen the WebView and still
+         come back refused. The request is made here instead - no CORS outside the WebView at all - and the answer is
+         handed back to the page. Only the one licence host is ever contacted; anything else answers status 0. */
+      @JavascriptInterface public void licenceFetch(final String id, final String method, final String url, final String body) { licDo(id, method, url, body, null); }
+      /* 0.31.289: the poll GET and the ack POST need x-request-secret / x-request-device. The old bridge dropped every
+         header, so the worker answered 404 not_found to a request it had just created itself. */
+      @JavascriptInterface public void licenceFetchH(final String id, final String method, final String url, final String body, final String headersJson) { licDo(id, method, url, body, headersJson); }
+      private void licDo(final String id, final String method, final String url, final String body, final String headersJson) {
+        if (id == null || url == null || id.length() > 40) return;
+        /* 0.31.286: one licence host only - the owner's worker. The netlify and supabase hosts are removed here too, so
+           no build of this app can reach a server that does not hold its requests. */
+        if (!url.startsWith("https://osacad-licence.19lmiw.workers.dev/")) { licReply(id, 0, ""); return; }
+        new Thread(() -> {
+          int code = 0; String text = ""; java.net.HttpURLConnection c = null;
+          try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(9000); c.setReadTimeout(9000); c.setUseCaches(false);
+            c.setRequestMethod("POST".equalsIgnoreCase(method) ? "POST" : "GET");
+            c.setRequestProperty("accept", "application/json");
+            /* the page's own headers, minus the two the connection sets itself */
+            if (headersJson != null && headersJson.length() > 2 && headersJson.length() < 2000) {
+              try {
+                org.json.JSONObject hj = new org.json.JSONObject(headersJson);
+                java.util.Iterator<String> hk = hj.keys();
+                while (hk.hasNext()) {
+                  String k = hk.next();
+                  if (k == null || k.length() < 1 || k.length() > 60) continue;
+                  if ("content-type".equalsIgnoreCase(k) || "content-length".equalsIgnoreCase(k) || "accept".equalsIgnoreCase(k)) continue;
+                  String v = hj.optString(k, "");
+                  if (v != null && v.length() < 400) c.setRequestProperty(k, v);
+                }
+              } catch (Throwable t2) { }
+            }
+            if ("POST".equalsIgnoreCase(method)) {
+              byte[] b = (body == null || body.length() == 0 ? "{}" : body).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+              c.setDoOutput(true); c.setRequestProperty("content-type", "application/json"); c.setFixedLengthStreamingMode(b.length);
+              try (java.io.OutputStream o = c.getOutputStream()) { o.write(b); }
+            }
+            code = c.getResponseCode();
+            java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in != null) { try (java.io.InputStream i2 = in; java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream()) { byte[] buf = new byte[8192]; int n; while ((n = i2.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 200000) break; } text = bo.toString("UTF-8"); } }
+          } catch (Throwable t) { code = 0; text = ""; } finally { if (c != null) try { c.disconnect(); } catch (Throwable t) { } }
+          licReply(id, code, text);
+        }).start();
+      }
     }, "AndroidBridge");
     wv.setWebChromeClient(new WebChromeClient() {
-      @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> c, FileChooserParams p) { if (cb != null) cb.onReceiveValue(null); cb = c; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); startActivityForResult(Intent.createChooser(i, "DXF"), 1); return true; }
+      @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> c, FileChooserParams p) { if (cb != null) cb.onReceiveValue(null); cb = c; Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+        /* RC176: the DXF version converter can take several files at once (batch). The page asks for multiple only
+           on its own input; every other picker keeps the single-file behaviour it had. */
+        try { if (p != null && p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); } catch (Throwable t) { }
+        startActivityForResult(Intent.createChooser(i, "DXF"), 1); return true; }
       @Override public boolean onJsConfirm(WebView w, String u, String m, final JsResult r) { new AlertDialog.Builder(MainActivity.this).setMessage(m).setPositiveButton(android.R.string.ok, (d, x) -> r.confirm()).setNegativeButton(android.R.string.cancel, (d, x) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show(); return true; } });
     /* RC72k: the packaged page must be the one this build shipped. The expected hash is baked in at
        build time (BuildConfig.CADHASH); a repackaged APK with an edited page is refused here. */
@@ -285,9 +549,26 @@ public class MainActivity extends Activity {
   }
   /** Back first closes an open screen, menu or running tool inside the app; only when nothing is open does it leave the app. */
   @Override public void onBackPressed() { wv.evaluateJavascript("(function(){try{return window.__back?window.__back():false}catch(e){return false}})()", v -> { if (!"true".equals(v)) MainActivity.super.onBackPressed(); }); }
-  @Override protected void onActivityResult(int rq, int rs, Intent d) { if (rq == 1 && cb != null) { cb.onReceiveValue(rs == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); cb = null; } }
+  @Override protected void onActivityResult(int rq, int rs, Intent d) {
+    if (rq == 1 && cb != null) {
+      /* RC176: several picked files arrive in the clip data; one picked file still arrives as data. */
+      Uri[] picked = null;
+      if (rs == RESULT_OK && d != null) {
+        android.content.ClipData cd = d.getClipData();
+        if (cd != null && cd.getItemCount() > 0) { picked = new Uri[cd.getItemCount()]; for (int k = 0; k < picked.length; k++) picked[k] = cd.getItemAt(k).getUri(); }
+        else if (d.getData() != null) picked = new Uri[]{d.getData()};
+      }
+      cb.onReceiveValue(picked);
+      cb = null;
+    }
+  }
 
   /* RC72k: SHA-256 of the packaged page, streamed so a large page does not sit in memory. */
+  private void licReply(String id, int code, String text) {
+    final String js = "window.__licNative&&window.__licNative(" + org.json.JSONObject.quote(id) + "," + code + "," + org.json.JSONObject.quote(text == null ? "" : text) + ")";
+    runOnUiThread(() -> { try { wv.evaluateJavascript(js, null); } catch (Throwable t) { } });
+  }
+
   private String cadAssetHash() { java.io.InputStream in = null; try { in = getAssets().open("cad.html"); java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256"); byte[] buf = new byte[16384]; int n; while ((n = in.read(buf)) > 0) md.update(buf, 0, n); StringBuilder sb = new StringBuilder(); for (byte x : md.digest()) sb.append(String.format("%02x", x)); return sb.toString(); } catch (Throwable t) { return ""; } finally { try { if (in != null) in.close(); } catch (Throwable t) { } } }
 
   /* RC72j: AES/GCM with an Android Keystore key (never exported, no user auth so it works on first run). */

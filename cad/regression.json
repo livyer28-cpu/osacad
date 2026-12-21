@@ -1,0 +1,180 @@
+{
+ "version": "0.31.576",
+ "runner": "node regression.js [page] [ids]   -> prints REGRESSION pass=N fail=M, exits non-zero on a failure",
+ "note": "Each entry is an item fixed in this app. automated = run by regression.js on every build. probe = measured by a dedicated probe in /tmp/hisrun, not yet in the runner. todo = still needs a runner check.",
+ "items": [
+  {
+   "id": "intro_cover",
+   "what": "nothing paints before the intro; the head cover hides the app on the first frame",
+   "status": "automated",
+   "since": "0.31.574"
+  },
+  {
+   "id": "intro_skip",
+   "what": "the intro has a visible «تخطي» button that ends it and writes the seen key",
+   "status": "automated",
+   "since": "0.31.570"
+  },
+  {
+   "id": "tabs_one",
+   "what": "the tab strip is on screen with one tab carrying the open file's name",
+   "status": "automated",
+   "since": "0.31.574"
+  },
+  {
+   "id": "tabs_two",
+   "what": "a second file opens in its own tab and the active one is marked",
+   "status": "automated",
+   "since": "0.31.573"
+  },
+  {
+   "id": "tabs_persist",
+   "what": "the open tabs come back after a restart on the tab that was active",
+   "status": "automated",
+   "since": "0.31.573"
+  },
+  {
+   "id": "open_button",
+   "what": "«فتح ملف» and «جديد» are in the top bar and a real hit test reaches them",
+   "status": "automated",
+   "since": "0.31.573"
+  },
+  {
+   "id": "boot_recent",
+   "what": "the drawing he had open comes back at boot from the records",
+   "status": "automated",
+   "since": "0.31.572"
+  },
+  {
+   "id": "boot_gone",
+   "what": "a record whose bytes are gone says so and opens the default sheet",
+   "status": "automated",
+   "since": "0.31.572"
+  },
+  {
+   "id": "form_rooms",
+   "what": "the room-count field is on screen when the panel opens and a hit test reaches it",
+   "status": "automated",
+   "since": "0.31.571"
+  },
+  {
+   "id": "form_rooms_range",
+   "what": "60 rooms is refused with «(1 - 12)» in the message",
+   "status": "automated",
+   "since": "0.31.563"
+  },
+  {
+   "id": "tab_strip_under_bar",
+   "what": "the strip never covers the top bar: style.top 63 at 1.5 s, 6 s, and with two tabs",
+   "status": "probe",
+   "probe": "/tmp/hisrun/tabpos2.js",
+   "since": "0.31.576"
+  },
+  {
+   "id": "rail_order_saved",
+   "what": "the rail order is written by «تم» and survives a reload",
+   "status": "probe",
+   "probe": "/tmp/hisrun/railsave3.js",
+   "since": "0.31.568"
+  },
+  {
+   "id": "rooms_from_drawing",
+   "what": "the loaded villa reports 8 rooms a floor and 147.6 m2, and the form's own count is separate",
+   "status": "probe",
+   "probe": "/tmp/hisrun/rooms557b.js",
+   "since": "0.31.563"
+  },
+  {
+   "id": "axes_on_wall",
+   "what": "grid axes sit on the wall centreline and no axis lands inside a room",
+   "status": "probe",
+   "probe": "/tmp/hisrun/desig557.js",
+   "since": "0.31.557"
+  },
+  {
+   "id": "elev_galz",
+   "what": "the south elevation takes its 5 windows from the plan's A-GLAZ layer",
+   "status": "probe",
+   "probe": "/tmp/hisrun/elev558.js",
+   "since": "0.31.559"
+  },
+  {
+   "id": "rail_11",
+   "what": "the rail's 11 groups and the tree check: 9 branches, 122 nodes, every entry with a target",
+   "status": "probe",
+   "probe": "build.sh TREE CHECK",
+   "since": "0.31.556"
+  },
+  {
+   "id": "plot_15_pages",
+   "what": "the plot produces 15 pages for the project",
+   "status": "todo",
+   "since": "0.31.555"
+  },
+  {
+   "id": "takeoff",
+   "what": "the takeoff numbers match the drawing's own quantities",
+   "status": "todo",
+   "since": "0.31.555"
+  },
+  {
+   "id": "insert_blocks",
+   "what": "block insertion keeps its point and layer",
+   "status": "todo",
+   "since": "0.31.555"
+  },
+  {
+   "id": "plot_window",
+   "what": "the plot window centres on the real bbox, notes inside 10 mm, cut frame",
+   "status": "todo",
+   "since": "not built yet"
+  },
+  {
+   "id": "licence_state",
+   "what": "licence mode ok/read_only/blocked, background check, read-only bar text",
+   "status": "todo",
+   "since": "not built yet"
+  },
+  {
+   "id": "side_buttons",
+   "what": "the rail replaced by side-edge buttons that hide while drawing, switch back to the rail, reorderable, measured on 360x740",
+   "status": "todo",
+   "since": "not built yet",
+   "note": "Osama 21/12 08:32 + correction 08:34: hide when a command starts, return when it ends or is cancelled - not on finger lift"
+  },
+  {
+   "id": "plot_window_centre",
+   "what": "window plot: the ink centred on the page with equal margins, notes inside 10 mm, light cut frame with Arabic+English notes",
+   "status": "probe",
+   "since": "in progress 0.31.577",
+   "probe": "/tmp/hisrun/plotwin2.js + inkmm.py",
+   "note": "crop = ink + 5 mm on every side; ink 5.00 mm from the crop on all four sides; plan left 110.07 / right 110.42 on the harness page"
+  },
+  {
+   "id": "start_cards",
+   "what": "each start-screen card does its own thing (new = empty drawing, open = picker, default project = villa, quick = section picker) and the recent list shows a real thumbnail with date and size",
+   "status": "todo",
+   "since": "not built yet",
+   "note": "Osama 21/12 08:35"
+  },
+  {
+   "id": "plot_notes_margin",
+   "what": "plot notes inside the 10 mm margin and a light cut frame on the clean area",
+   "status": "probe",
+   "probe": "/tmp/hisrun/plotwin2.js + inkmm.py (raster of the app's own PDF)",
+   "since": "0.31.577"
+  },
+  {
+   "id": "tabs_dirty",
+   "what": "the unsaved mark appears only after a real edit, never on a freshly opened tab",
+   "status": "automated",
+   "since": "0.31.579"
+  },
+  {
+   "id": "rail_named_undo",
+   "what": "the tool bar carries the name «الأكثر استخدامًا» and a «رجوع خطوة» that restores the previous order",
+   "status": "automated",
+   "since": "0.31.584"
+  }
+ ]
+}
