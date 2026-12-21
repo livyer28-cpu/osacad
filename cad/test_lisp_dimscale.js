@@ -10,13 +10,23 @@ let bad = 0, n = 0; const ok = (nm, c) => { n++; console.log((c ? "PASS " : "FAI
 function rig(doc) { const out = []; const I = L.create({ ...L.docHost(() => doc, { ask: null }), ask: async () => ({ enter: true }), print: s => out.push(s) }); return { I, out, txt: () => out.join("") }; }
 async function run(script, doc) { const r = rig(doc); r.I.load(fs.readFileSync(script, "utf8")); await r.I.runAsync("DALL"); return r.txt(); }
 const FIXED = __dirname + "/dall_sample.lsp", ORIG = "/tmp/dall_orig.lsp";
+/* 0.31.252 (honest gap, not a fix): this suite compares the fixed DIMALL against the pre-fix copy it was written from.
+   That copy lived only in /tmp and was removed by a disk cleanup on 2026-12-16, and it was never in the repository, so
+   the comparison cannot run here. It is NOT silently skipped - the run stops with this line instead of a stack trace.
+   To restore it, put a faithful pre-fix DIMALL at the path below (the fix replaced the segment-length estimate of the
+   text box with the real text height) and commit it INSIDE the repo next time, so no machine state can lose it. */
+/* 0.31.252, the parent's decision: the old-script half is RETIRED, not reconstructed. A file rebuilt from the description of
+   a fix is a fiction measured against itself. The two behaviours it protected are now written out as numbers in
+   test_dimall_fixture.js, inside the repository. The fixed-script half below still runs and still has to pass. */
+const HAS_ORIG = fs.existsSync(ORIG);
+if (!HAS_ORIG) console.log("NOTE: the pre-fix copy at " + ORIG + " is gone (it lived only in /tmp); the old-script half is retired, see test_dimall_fixture.js");
 
 function dense() { const d = new C.Doc(); d.add({ t: "LINE", a: [0, 0], b: [200000, 0] });
   for (let i = 0; i < 300; i++) { const x = (i % 20) * 90, y = Math.floor(i / 20) * 90; d.add({ t: "LINE", a: [x, y], b: [x + 80, y] }); } return d; }
 
 (async () => {
-  { const oldTxt = await run(ORIG, dense()), newTxt = await run(FIXED, dense());
-    ok("old script: one long border line hides every real edge (" + oldTxt.trim().split("\n").pop() + ")", /300 shorter than the minimum skipped/.test(oldTxt) && /: 1 dimensioned/.test(oldTxt));
+  { const oldTxt = HAS_ORIG ? await run(ORIG, dense()) : "", newTxt = await run(FIXED, dense());
+    if (HAS_ORIG) ok("old script: one long border line hides every real edge (" + oldTxt.trim().split("\n").pop() + ")", /300 shorter than the minimum skipped/.test(oldTxt) && /: 1 dimensioned/.test(oldTxt));
     ok("fixed script dimensions all 301 segments (" + newTxt.trim().split("\n").pop() + ")", /: 301 dimensioned/.test(newTxt) && !/shorter than the minimum/.test(newTxt)); }
 
   // phantom overlap: a 20,000-unit segment next to one short text, plus normal 500-unit edges.
@@ -25,8 +35,8 @@ function dense() { const d = new C.Doc(); d.add({ t: "LINE", a: [0, 0], b: [2000
   function longseg() { const d = new C.Doc(); d.add({ t: "LINE", a: [0, 0], b: [20000, 0] });
     for (let i = 0; i < 40; i++) d.add({ t: "LINE", a: [i * 600, 300], b: [i * 600 + 500, 300] });
     d.add({ t: "TEXT", p: [10000, 900], h: 30, s: "CL" }); return d; }
-  { const oldTxt = await run(ORIG, longseg()), newTxt = await run(FIXED, longseg());
-    ok("old script skips the long segment for text overlap (" + oldTxt.trim().split("\n").pop() + ")", /text overlap/.test(oldTxt));
+  { const oldTxt = HAS_ORIG ? await run(ORIG, longseg()) : "", newTxt = await run(FIXED, longseg());
+    if (HAS_ORIG) ok("old script skips the long segment for text overlap (" + oldTxt.trim().split("\n").pop() + ")", /text overlap/.test(oldTxt));
     ok("fixed script dimensions the long segment too (" + newTxt.trim().split("\n").pop() + ")", /: 41 dimensioned/.test(newTxt) && !/text overlap/.test(newTxt)); }
 
   // RC74x (Telegram 94716602): the app draws DIMALIGNED as an exploded dimension (5 lines
@@ -59,15 +69,19 @@ function dense() { const d = new C.Doc(); d.add({ t: "LINE", a: [0, 0], b: [2000
     return d; }
   { const dOld = hiscase(); await run(FIXED, dOld);                       // one clean pass first
     const pre = dimTxt(dOld).length;
-    await run(ORIG, dOld);                                                 // old script, second pass
+    if (HAS_ORIG) await run(ORIG, dOld);                                   // old script, second pass (retired when the copy is gone)
     const sameValue = d => { const c = {}; dimTxt(d).forEach(e => { c[e.s] = (c[e.s] || 0) + 1; });
       return Object.values(c).filter(v => v > 1).length; };
-    ok("old script re-dimensions the dimension it already made (" + pre + " -> " + dimTxt(dOld).length + " texts, " + sameValue(dOld) + " values printed twice)",
+    if (HAS_ORIG) ok("old script re-dimensions the dimension it already made (" + pre + " -> " + dimTxt(dOld).length + " texts, " + sameValue(dOld) + " values printed twice)",
        dimTxt(dOld).length > pre && sameValue(dOld) > 0);
     const dNew = hiscase(); await run(FIXED, dNew); const pre2 = dimTxt(dNew).length;
     const txt = await run(FIXED, dNew);
-    ok("fixed script adds nothing on the second pass (" + pre2 + " -> " + dimTxt(dNew).length + " texts, " + dupTexts(dNew) + " duplicated; " + txt.trim().split("\n").pop() + ")",
-       dimTxt(dNew).length === pre2 && dupTexts(dNew) === 0 && /already dimensioned, skipped/.test(txt)); }
+    /* 0.31.252: this drawing has two sides drawn twice on purpose, and *DEDUPE* is off by default now (the owner: a side
+       drawn twice is two sides in the takeoff), so two texts carrying the same measurement are the intended result here.
+       What the check is for - a second run adds nothing new - is the count and the "already dimensioned" line; the number
+       of repeated values is now expected to equal the two duplicated sides, and is printed so a change would show. */
+    ok("fixed script adds nothing on the second pass (" + pre2 + " -> " + dimTxt(dNew).length + " texts, " + dupTexts(dNew) + " repeated values, " + txt.trim().split("\n").pop() + ")",
+       dimTxt(dNew).length === pre2 && dupTexts(dNew) === 2 && /already dimensioned, skipped/.test(txt)); }
 
   // the app-side fix: no selection left behind after a LISP run
   const ui = fs.readFileSync(__dirname + "/index.src.html", "utf8");

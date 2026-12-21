@@ -37,7 +37,7 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
   await setv("f_footing_exW","");await btn("Calculate|احسب|Calcul");o=await out();ok(L+": depth without working space: excavation blocked, concrete kept",/1\.44/.test(o)&&!/11\.34/.test(o));
   await setv("f_footing_exW","");await setv("f_footing_exD","");
   if(L==="ar")await shot("footing_ar.png");
-  await btn("^Back$|رجوع|Retour");await sleep(100);
+  await btn("^(Back|Close|رجوع|إغلاق|Retour|Fermer)$");await sleep(100);
   ok(L+": stair opens",(await btn("Stair quantities|كميات السلم|Quantités escalier"))===1);await sleep(100);
   const S={mark:"ST1",count:"1",b:"1000",n:"10",r:"150",g:"250",m:"9",t:"150"};for(const k in S)await setv("f_stair_"+k,S[k]);
   await btn("Calculate|احسب|Calcul");o=await out();

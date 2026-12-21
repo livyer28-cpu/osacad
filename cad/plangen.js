@@ -4,6 +4,12 @@ const PLANGEN = (() => {
   const AR = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
   const norm = s => String(s).replace(/[\u0660-\u0669]/g, c => String(AR.indexOf(c))).replace(/\u066B/g, ".").replace(/\u066C/g, "");
   const UNITS = { m: { id: 6, area: 1 }, cm: { id: 5, area: 1e-4 }, mm: { id: 4, area: 1e-6 } };
+  /* 0.31.278 (the parent's rule): an Arabic unit name is an input, not a different unit. The alias map lives in
+     formwork.js (FORMWORK.normUnit) and is used here so there is ONE list, not a second copy that drifts. In the
+     page FORMWORK is global; a standalone node run requires it. */
+  const FORM = (typeof FORMWORK !== "undefined" && FORMWORK && FORMWORK.normUnit) ? FORMWORK
+    : (typeof require === "function" ? (() => { try { return require("./formwork.js"); } catch (e) { return null; } })() : null);
+  const unitOf = u => { const raw = String(u == null ? "" : u).trim(); const n = FORM && FORM.normUnit ? FORM.normUnit(raw) : null; return n || raw.toLowerCase(); };
   const SIDES = ["S", "N", "E", "W"];
   /* heights for the IFC model. NOT in the plan unless given: the defaults below are ASSUMED metres (scaled to the plan units) and are labelled assumed in the file. */
   const HKEYS = ["wall", "door", "window", "sill", "slab"], HDEF_M = { wall: 3.0, door: 2.1, window: 1.2, sill: 0.9, slab: 0.2 }, HSCALE = { m: 1, cm: 100, mm: 1000 };
@@ -14,7 +20,7 @@ const PLANGEN = (() => {
     const E = (n, m) => errors.push("line " + n + ": " + m), W = (n, m) => warnings.push("line " + n + ": " + m);
     String(text).split(/\r?\n/).forEach((raw, i) => {
       const n = i + 1; const line = raw.replace(/[#;].*$/, "").trim(); if (!line) return; const tk = tokens(line); const kw = tk[0].toLowerCase(), a = tk.slice(1);
-      if (kw === "units") { const u = (a[0] || "").toLowerCase(); if (!UNITS[u]) E(n, "units must be m, cm or mm"); else cfg.units = u; }
+      if (kw === "units") { const u = unitOf(a[0]); if (!UNITS[u]) E(n, "units must be m, cm or mm (or م / سم / مم)"); else cfg.units = u; }
       else if (kw === "wall" || kw === "text") { const v = numOf(a[0]); if (!(v > 0)) E(n, kw + " needs a number above 0"); else cfg[kw] = v; }
       else if (kw === "dims") { const v = (a[0] || "").toLowerCase(); if (v !== "on" && v !== "off") E(n, "dims must be on or off"); else cfg.dims = v === "on"; }
       else if (kw === "title") { cfg.title = a.join(" "); }

@@ -6,7 +6,7 @@
    Desktop Chrome only. */
 const { spawn } = require("child_process"), fs = require("fs");
 const URL = "file://" + __dirname + "/cad.html";
-const HB = "https://mgkjynftnixgozjgxdzg.supabase.co/functions/v1/licence/heartbeat";
+const HB = "https://osacad-licence.19lmiw.workers.dev/api/heartbeat";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("PASS " + n); } else { fail++; console.log("FAIL " + n + (x ? " :: " + x : "")); } };

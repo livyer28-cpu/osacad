@@ -1,0 +1,10 @@
+;;; vl_demo.lsp - the vl- layer: list and string library functions.
+(defun c:VLDEMO ( / L S)
+  (setq L '(3 1 2 5 4))
+  (princ (strcat "\nsorted " (vl-princ-to-string (vl-sort L '<))))
+  (princ (strcat "\nbig " (vl-princ-to-string (vl-remove-if-not '(lambda (x) (> x 2)) L))))
+  (setq S "  Walls_01  ")
+  (princ (strcat "\ntrim [" (vl-string-trim " " S) "]"))
+  (princ (strcat "\nsubst " (vl-string-subst "02" "01" S)))
+  (princ (strcat "\npos " (itoa (vl-position 5 L))))
+  (princ))

@@ -10,3 +10,5 @@
 # Keep the line numbers readable in a crash report, but hide the original source file names.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+# 0.31.335: the update provider is instantiated by Android from the manifest, never by name in code that R8 can see.
+-keep class com.bldgen.cad.UpdateProvider { *; }

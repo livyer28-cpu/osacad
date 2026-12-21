@@ -17,7 +17,7 @@ const PORT = 21061;
  const click = async (x, y) => { await mouse("mousePressed", x, y); await mouse("mouseReleased", x, y); };
  await send("Page.enable"); await send("Runtime.enable");
  await send("Emulation.setDeviceMetricsOverride", { width: 412, height: 915, deviceScaleFactor: 2, mobile: true });
- const pre = "localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:'engineer'}));localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_lang','ar');localStorage.setItem('osacad_tour_v1','1');";
+ const pre = "localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:'engineer'}));localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_lang','ar');localStorage.setItem('osacad_tour_v1','1');localStorage.setItem('osacad_coach_v1','1');";
  await send("Page.addScriptToEvaluateOnNewDocument", { source: pre });
  await send("Page.navigate", { url: URL }); await sleep(2600);
 
@@ -60,9 +60,7 @@ const PORT = 21061;
  const pan2 = await E("APP.view()");
  ok("a drag in the middle of the screen still reaches the drawing", pan && pan2 && (Math.abs(pan2.ox - pan.ox) > 0.5 || Math.abs(pan2.oy - pan.oy) > 0.5));
 
- // the stick keeps clear of the floating command row
- const joy = await E("(()=>{try{localStorage.removeItem('bldgen_joypos');joyPos=null;const p=joyLoadPos();return p}catch(e){return 'EXC:'+e.message}})()");
- ok("the stick sits inside the drawing, clear of the bars", joy && joy[0] > 0 && joy[1] > 0 && joy[1] < 915 - 60);
+ ok("floating layout has no virtual cursor controls", (await E("typeof APP.ACT.joy==='undefined'&&!document.getElementById('joyp')"))===true);
 
  ok("no page errors", errs.length === 0);
  console.log(log.join("\n")); ch.kill(); process.exit(process.exitCode || 0);

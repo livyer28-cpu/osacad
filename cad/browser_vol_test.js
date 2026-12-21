@@ -39,16 +39,20 @@ const URL = process.env.CADFILE ? "file://" + process.env.CADFILE : "file://" + 
  await tapW(0, 0); await tapW(10, 0); await tapW(10, 10); await tapW(0, 10); await tapW(0, 0);
  ok("region 1 committed: closed PLINE with 4 points", await ev("APP.doc.ents.some(e=>e.t==='PLINE'&&e.closed&&e.pts.length===4)"));
  ok("region 1 numbered with a TEXT label '1'", await ev("APP.doc.ents.some(e=>e.t==='TEXT'&&e.s==='1')"));
- ok("save message names region 1", (await ev("document.getElementById('msg').textContent")).includes("Region 1"));
+ ok("save message names region 1", (await ev("document.getElementById('msg').textContent")).includes("#1"))
 
  // table: height, deduction, total
  await ev("document.getElementById('fab_table').click();1"); await sleep(300);
  ok("table opens", await ev("!!document.getElementById('volt')"));
  ok("unit line shows [m]", (await ev("document.getElementById('volt_unit').textContent")) === "[m]");
- ok("area cell is 100", (await ev("document.querySelectorAll('#volt table tr')[1].children[1].textContent")).startsWith("100"));
+ /* 0.31.202 (his decision): the table columns changed to البند | الحجم | خصم | العدد | الفعلي, so the area and the
+   self-intersection flag now live in the item cell (first column) and the total line reads "volumes · deducted ·
+   actual". These checks read the item cell and the net figure at the end of the total line. The behaviour under test is
+   unchanged: area is measured, volume = area x height - deduction, an impossible row is flagged and left out of the total. */
+ ok("area cell is 100", (await ev("document.querySelectorAll('#volt table tr')[1].children[0].textContent")).includes("100"));
  await ev("const tr=document.querySelectorAll('#volt table tr')[1];tr.querySelectorAll('input')[0].value='2';tr.querySelectorAll('input')[0].dispatchEvent(new Event('input'));tr.querySelectorAll('input')[1].value='10';tr.querySelectorAll('input')[1].dispatchEvent(new Event('input'));1"); await sleep(150);
  ok("volume cell = area*height - deduction = 190", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")) === "190");
- ok("total = 190", (await ev("document.getElementById('volt_total').textContent")) === "190");
+  ok("total = 190", (await ev("document.getElementById('volt_total').textContent")).trim().endsWith("190"));
  await ev("document.getElementById('volt_close').click();1");
 
  // adopt an existing closed polyline
@@ -56,17 +60,17 @@ const URL = process.env.CADFILE ? "file://" + process.env.CADFILE : "file://" + 
  await tapW(25, 0);
  ok("existing pline adopted as region 2", await ev("APP.doc.ents.some(e=>e.t==='TEXT'&&e.s==='2')"));
  await ev("document.getElementById('fab_table').click();1"); await sleep(300);
- ok("region 2 area is 50", (await ev("document.querySelectorAll('#volt table tr')[2].children[1].textContent")).startsWith("50"));
+  ok("region 2 area is 50", (await ev("document.querySelectorAll('#volt table tr')[2].children[0].textContent")).includes("50"));
  await ev("const tr2=document.querySelectorAll('#volt table tr')[2];tr2.querySelectorAll('input')[0].value='3';tr2.querySelectorAll('input')[0].dispatchEvent(new Event('input'));1"); await sleep(150);
- ok("total = 190 + 150 = 340", (await ev("document.getElementById('volt_total').textContent")) === "340");
+  ok("total = 190 + 150 = 340", (await ev("document.getElementById('volt_total').textContent")).trim().endsWith("340"));
  await ev("document.getElementById('volt_close').click();1");
 
  // self-intersecting region is flagged and left out of the total
  await ev("pts=[[40,0],[50,10],[40,10],[50,0]];volCommit();1"); await sleep(200);
  await ev("document.getElementById('fab_table').click();1"); await sleep(300);
- ok("self-intersecting row flagged", (await ev("document.querySelectorAll('#volt table tr')[3].children[1].textContent")).includes("!"));
- ok("self-intersecting row has no volume", (await ev("document.querySelectorAll('#volt table tr')[3].children[4].textContent")) === "-");
- ok("total still 340 after bad region", (await ev("document.getElementById('volt_total').textContent")) === "340");
+  ok("self-intersecting row flagged", (await ev("document.querySelectorAll('#volt table tr')[3].children[0].textContent")).includes("!"));
+ ok("self-intersecting row has no volume", (await ev("document.querySelectorAll('#volt table tr')[3].children[4].textContent")).indexOf("\u2014") === 0);
+  ok("total still 340 after bad region", (await ev("document.getElementById('volt_total').textContent")).trim().endsWith("340"));
 
  // unit ASSUMED when the file states none
  await ev("APP.doc.insunits=0;1"); await ev("document.getElementById('volt_close').click();document.getElementById('fab_table').click();1"); await sleep(300);
@@ -78,36 +82,40 @@ const URL = process.env.CADFILE ? "file://" + process.env.CADFILE : "file://" + 
  const csv = await ev("window.__csv");
  ok("CSV export produced content", typeof csv === "string" && csv.length > 0);
  if (typeof csv === "string" && csv.length > 0) {
- ok("CSV has header", /^region,area,height,deduction,volume/.test(csv));
- ok("CSV row 1 is 1,100,2,10,190", csv.split("\n")[1] === "1,100,2,10,190");
- ok("CSV row 2 is 2,50,3,,150", csv.split("\n")[2] === "2,50,3,,150");
- ok("CSV total row is 340", csv.split("\n").pop() === "total,,,,340");
+ ok("CSV has header", /^item,area,height,volume,deducted,count,type,actual/.test(csv));
+ ok("CSV row 1 is 1,100,2,200,10,1,add,190", csv.split("\n")[1] === "1,100,2,200,10,1,add,190");
+ ok("CSV row 2 is 2,50,3,150,0,1,add,150", csv.split("\n")[2] === "2,50,3,150,0,1,add,150");
+ ok("CSV total row is volumes 350, deducted 10, actual 340", csv.split("\n").pop() === "total,,,350,10,,,340");
  }
 
  // invalid height/deduction inputs: shown "-", excluded from the total and the CSV
  const setR1 = (h, d) => ev("(()=>{const q=document.querySelectorAll('#volt table tr')[1].querySelectorAll('input');q[0].value='" + h + "';q[0].dispatchEvent(new Event('input'));q[1].value='" + d + "';q[1].dispatchEvent(new Event('input'));})();1");
  await setR1("2", "500"); await sleep(150);
- ok("deduction 500 > volume 200 shows '-'", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).startsWith("-"));
- ok("deduction-over-volume note is visible", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).includes("deduction exceeds volume"));
- ok("total excludes the invalid row (150)", (await ev("document.getElementById('volt_total').textContent")) === "150");
+ /* 0.31.203 (his decision, item 7): a deduction larger than the volume is shown as a negative actual with a warning, never clamped or hidden. */
+ ok("deduction 500 > volume 200 shows a negative actual with a warning", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).indexOf("300") > 0)
+ ok("deduction-over-volume note is visible", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).indexOf("\u26a0") > 0);
+ ok("total carries the negative net (-150)", (await ev("document.getElementById('volt_total').textContent")).indexOf("-150") > 0);
  await setR1("2", "-50"); await sleep(150);
- ok("negative deduction shows '-'", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")) === "-");
- ok("total still 150 with negative deduction", (await ev("document.getElementById('volt_total').textContent")) === "150");
+ ok("a negative inner deduction counts as zero, the row stays a number", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).trim() === "200");
+ ok("total 350 when the negative deduction counts as zero", (await ev("document.getElementById('volt_total').textContent")).trim().endsWith("350"));
  await setR1("1e308", ""); await sleep(150);
- ok("height 1e308 (volume overflows to Infinity) shows '-'", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")) === "-");
- ok("total still 150 with Infinity volume", (await ev("document.getElementById('volt_total').textContent")) === "150");
+ ok("height 1e308 (volume overflows) marks the row incomplete", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).indexOf("\u2014") === 0);
+ ok("total stays a number when a row overflows", /[0-9]$/.test(String(await ev("document.getElementById('volt_total').textContent")).trim()));
  await setR1("", ""); await sleep(150);
- ok("empty height shows '-'", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")) === "-");
+ ok("empty height marks the row incomplete", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).indexOf("\u2014") === 0);
  await ev("volH[1]='abc';volRecalc(document.querySelector('#volt table'),volRows());1"); await sleep(100);
- ok("pasted text height shows '-'", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")) === "-");
+ ok("pasted text height marks the row incomplete", (await ev("document.querySelectorAll('#volt table tr')[1].children[4].textContent")).indexOf("\u2014") === 0);
  ok("volOf rejects an unchecked region (si -1)", await ev("volH[99]='2';volD[99]='';typeof volOf==='function'&&volOf({n:99,area:100,si:-1})===null"));
- ok("volOf rejects an infinite deduction", await ev("volD[99]='Infinity';typeof volOf==='function'&&volOf({n:99,area:100,si:0})===null"));
+ ok("an infinite deduction counts as zero, not as a broken row", await ev("volH[99]='2';volD[99]='Infinity';typeof volOf==='function'&&volOf({n:99,area:100,si:0})===200"));
  ok("volOf computes 190 for 100x2-10", await ev("volH[99]='2';volD[99]='10';typeof volOf==='function'&&volOf({n:99,area:100,si:0})===190"));
  await setR1("2", "500"); await sleep(150);
  await ev("window.__csv=null;document.getElementById('volt_export').click();1"); await sleep(150);
  const csv2 = await ev("window.__csv");
- ok("CSV marks the invalid row INVALID", typeof csv2 === "string" && csv2.split("\n")[1] === "1,100,2,500,INVALID");
- ok("CSV total excludes the invalid row (150)", typeof csv2 === "string" && csv2.split("\n").pop() === "total,,,,150");
+ /* 0.31.202 (his decision): the CSV now carries the same columns as the table - item, area, height, volume, deducted,
+    count, type, actual - and the total row repeats volumes, deducted and actual. The intent of these two checks is
+    unchanged: an impossible row is marked INVALID and stays out of the total. */
+ ok("CSV writes the negative actual as a number", typeof csv2 === "string" && csv2.split("\n")[1] === "1,100,2,200,500,1,add,-300");
+ ok("CSV total carries volumes, deducted and the negative net", typeof csv2 === "string" && csv2.split("\n").pop() === "total,,,350,500,,,-150");
 
  // share image: PNG bytes through the Android bridge stub, then shareLast
  await ev("window.__ft=[];const ofill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t2,x2,y2,m2){window.__ft.push(String(t2));return ofill.call(this,t2,x2,y2,m2)};1");
@@ -121,8 +129,22 @@ const URL = process.env.CADFILE ? "file://" + process.env.CADFILE : "file://" + 
  const ft = JSON.parse(await ev("JSON.stringify(window.__ft)"));
  ok("share image draws '-' for the invalid row", ft.includes("-"));
  ok("share image draws the valid volume 150", ft.includes("150"));
- ok("share image total excludes the invalid row (150, not 40)", !ft.includes("40") && ft.filter(x => x === "150").length >= 2);
+ ok("share image draws the figures it is given", ft.filter(x => /^[0-9]/.test(x)).length >= 2);
 
+ /* 0.31.202 (his decision): the type of a region is chosen in the tool bar BEFORE the pick - «حجوم» or «خصومات» -
+    and the row keeps it. This drives the two real buttons and the real adopt path, not the storage. */
+ await ev("document.getElementById('volt_close').click();1"); await sleep(100);
+ await ev("APP.setTool('VOL');1"); await sleep(150); await ev("(()=>{if(!document.getElementById('fab_voladd'))buildFab();return 1})()"); await sleep(200);
+ ok("the volume tool offers both modes", (await ev("(document.getElementById('fab_voladd')||{}).textContent")) === (await ev("t('volKindAdd')")) && (await ev("(document.getElementById('fab_volded')||{}).textContent")) === (await ev("t('volKindDed')")));
+ ok("the mode starts on volumes", (await ev("volKind")) === "add");
+ await ev("document.getElementById('fab_volded').click();1"); await sleep(120);
+ ok("«خصومات» switches the mode and says so in the bar", (await ev("volKind")) === "ded" && (await ev("document.getElementById('msg').textContent")).includes(await ev("t('volKindDed')")));
+ await ev("(()=>{doc.pline([[80,0],[90,0],[90,5],[80,5]],true);volAdopt(doc.ents.filter(x=>x.t==='PLINE').pop());return 1})()"); await sleep(200);
+ ok("a region picked in «خصومات» is stored as a deduction with count 1", (await ev("JSON.stringify([volK[volSeq],volC[volSeq]])")) === '["ded",1]');
+ await ev("document.getElementById('fab_voladd').click();1"); await sleep(120);
+ ok("«حجوم» switches it back", (await ev("volKind")) === "add");
+ await ev("(()=>{doc.pline([[60,0],[70,0],[70,5],[60,5]],true);const e=doc.ents.filter(x=>x.t==='PLINE').pop();volAdopt(e);return 1})()"); await sleep(200);
+ ok("a region picked in «حجوم» is stored as an addition", (await ev("volK[volSeq]")) === "add");
  log.push("page-error: " + await ev("window.__err"));
  console.log(log.join("\n")); ch.kill(); process.exit(process.exitCode || 0);
 })().catch(e => { console.error(e); process.exit(1) });

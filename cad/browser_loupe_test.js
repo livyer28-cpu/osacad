@@ -12,9 +12,9 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
  const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
  const E=async x=>ev(x);const msg=()=>E("document.getElementById('msg').textContent");
- await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.setItem('bldgen_joy','0')");await send("Page.navigate",{url:URL});await sleep(800);
  await E('setLang("en")');
- await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);await E('setLang("en")');
+ await send("Page.navigate",{url:URL});await sleep(800);await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.setItem('bldgen_joy','0')");await send("Page.navigate",{url:URL});await sleep(800);await E('setLang("en")');
  const tapAt=async(x,y)=>{await E("APP.tap(["+x+","+y+"]);1");await sleep(60)};
  await E("APP.view().s=20;APP.view().ox=100;APP.view().oy=600;APP.draw();1");
  const W=(x,y)=>[100+x*20,600-y*20];
@@ -26,10 +26,10 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  const near=(p,x,y,tol=1e-6)=>Math.abs(p[0]-x)<tol&&Math.abs(p[1]-y)<tol;
  // snap bar
  const bar=await E("Array.from(document.querySelectorAll('#snapbar button')).map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join('|')");
- ok("snap bar has 12 chips (snap, ortho, polar, 9 kinds): "+bar,(await E("document.querySelectorAll('#snapbar button').length"))===12);
+ ok("snap bar has 13 chips (snap, stick, polar, 9 kinds): "+bar,(await E("document.querySelectorAll('#snapbar button').length"))===13);
  await E("document.querySelector('#snapbar button[data-sb=qua]').click();1");
  ok("tapping the quadrant chip turns it on",(await E("snapTypes.has('qua')"))===true&&(await E("document.querySelector('#snapbar button[data-sb=qua]').classList.contains('on')"))===true);
- await E("document.querySelector('#snapbar button[data-sb=ortho]').click();1");ok("ortho chip works",(await E("orthoOn"))===true);await E("document.querySelector('#snapbar button[data-sb=ortho]').click();1");
+ await E("document.querySelector('#dk_ortho').click();1");ok("ortho chip works",(await E("orthoOn"))===true);await E("document.querySelector('#dk_ortho').click();1");
  await E("APP.doc.cmd('CIRCLE 10,10 4');APP.view().s=20;APP.view().ox=100;APP.view().oy=600;APP.draw();1");
  // markers: each kind draws without error
  const mk=await E("(()=>{const c=document.createElement('canvas').getContext('2d');try{['end','mid','cen','int','qua','per','tan','ext','nea','zzz'].forEach(k=>drawMarker(c,[50,50],k));return 'ok'}catch(e){return String(e)}})()");ok("all 9 marker glyphs draw: "+mk,mk==='ok');
