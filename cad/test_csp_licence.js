@@ -6,7 +6,7 @@
    Desktop Chrome only, not a phone. */
 const { spawn } = require("child_process"), fs = require("fs");
 const URL = "file://" + __dirname + "/cad.html";
-const HEALTH = "https://osa-licence.netlify.app/health";
+const HEALTH = "https://osacad-licence.19lmiw.workers.dev/api/health";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("PASS " + n); } else { fail++; console.log("FAIL " + n + (x ? " :: " + x : "")); } };
@@ -25,8 +25,8 @@ const ok = (n, c, x) => { if (c) { pass++; console.log("PASS " + n); } else { fa
 
   const csp = await E("(document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')||{}).content||''");
   ok("the page carries a CSP with a connect-src list", /connect-src/.test(csp), csp.slice(0, 120));
-  ok("connect-src names the primary licence host", /connect-src[^;]*https:\/\/osa-licence\.netlify\.app/.test(csp), (csp.match(/connect-src[^;]*/) || [""])[0]);
-  ok("connect-src names the fallback licence host", /connect-src[^;]*https:\/\/mgkjynftnixgozjgxdzg\.supabase\.co/.test(csp), (csp.match(/connect-src[^;]*/) || [""])[0]);
+ok("0.31.286: connect-src names the worker", /connect-src[^;]*https:\/\/osacad-licence\.19lmiw\.workers\.dev/.test(csp), (csp.match(/connect-src[^;]*/) || [""])[0]);
+ok("0.31.286: netlify is gone from connect-src", !/netlify/.test(csp), (csp.match(/connect-src[^;]*/) || [""])[0]);
 
   const r = await E("(async()=>{try{const res=await fetch('" + HEALTH + "',{method:'GET'});const t=await res.text();return {status:res.status,len:t.length};}catch(e){return {err:String(e&&e.message||e)};}})()");
   const vio = await E("JSON.stringify(window.__csp)");

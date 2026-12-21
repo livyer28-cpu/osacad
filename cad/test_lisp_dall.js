@@ -23,10 +23,16 @@ function rig(answers, host) { const doc = new C.Doc(); const out = [], q = (answ
     m = ""; try { r.I.eval('(setvar "NOSUCHVAR" 1)'); } catch (e) { m = e.message; } ok("unknown sysvar is still refused with a clear message", /NOSUCHVAR is not supported/.test(m)); }
   { const r = rig(); r.doc.add({ t: "LINE", a: [0, 0], b: [1000, 0], layer: "0" }); r.I.load('(defun c:n () (princ (sslength (ssget "X" (list (cons 0 "LINE") (cons 410 "Layout1"))))))'); let m = ""; try { await r.I.runAsync("N"); } catch (e) { m = e.message; } ok("ssget 410 for another layout name matches nothing (model space only) [" + m + "]", /bad argument|nil/i.test(m) || r.out.join("") === "0"); }
   { const r = rig(); let m = ""; try { r.I.eval('(command "_.DIMALIGNED" (list 0 0) (list 0 0) (list 1 1))'); } catch (e) { m = e.message; } ok("DIMALIGNED with coinciding points is refused", /coincide/.test(m)); }
-  { const r = rig(); for (let i = 0; i < 1500; i++) r.doc.add({ t: "LINE", a: [(i % 50) * 1200, Math.floor(i / 50) * 900], b: [(i % 50) * 1200 + 1000, Math.floor(i / 50) * 900 + 300] }); const u0 = r.doc.undoS.length;
-    r.I.load(fs.readFileSync(__dirname + "/dall_sample.lsp", "utf8")); const t0 = Date.now(); let m = null; try { await r.I.runAsync("DALL"); } catch (e) { m = e.message; } const ms = Date.now() - t0;
+  { const r = rig(); for (let i = 0; i < 1500; i++) r.doc.add({ t: "LINE", a: [(i % 50) * 1200, Math.floor(i / 50) * 900], b: [(i % 50) * 1200 + 1000, Math.floor(i / 50) * 900 + 300] });
+    /* 0.31.362: the load takes its own snapshot (audit F6 made a load all-or-nothing), so the count that matters
+       for "no per-command snapshots" starts after the load, not before it. */
+    r.I.load(fs.readFileSync(__dirname + "/dall_sample.lsp", "utf8")); const u0 = r.doc.undoS.length; const t0 = Date.now(); let m = null; try { await r.I.runAsync("DALL"); } catch (e) { m = e.message; } const ms = Date.now() - t0;
     ok("1500-line drawing: DALL finishes in under 5 s (" + ms + " ms, " + r.doc.ents.length + " entities, error " + m + ")", m === null && ms < 5000 && r.doc.ents.length === 1500 * 7);
-    ok("a LISP run takes no per-command undo snapshots (undo stack grew by " + (r.doc.undoS.length - u0) + "); the app keeps one for the whole run", r.doc.undoS.length - u0 === 0 && !r.doc._hold); }
+    /* 0.31.323/0.31.362: the app keeps exactly one snapshot for the whole run, however many commands it drew, and
+       undoing it puts the drawing back to where the run started. */
+    ok("a LISP run keeps one undo snapshot, not one per command (stack grew by " + (r.doc.undoS.length - u0) + ")", r.doc.undoS.length - u0 === 1 && !r.doc._hold);
+    const n1 = r.doc.ents.length; r.doc.undo();
+    ok("undoing that one snapshot puts the drawing back to where the run started", r.doc.ents.length === 1500 && n1 > 1500, "after undo " + r.doc.ents.length); }
   { const doc = new C.Doc(); for (let i = 0; i < 100; i++) doc.add({ t: "LINE", a: [i * 1200, 0], b: [i * 1200 + 1000, 300] }); let ticks = 0, cancelAt = 0, seenN = [];
     const mk = (cancel, d) => L.create({ ...L.docHost(() => d, { ask: null }), ask: async () => ({ enter: true }), print: () => { }, tick: async r => { ticks++; seenN.push(r.n); return cancel && ticks >= cancel ? { cancel: true } : {}; } });
     let I = mk(0, doc); I.load(fs.readFileSync(__dirname + "/dall_sample.lsp", "utf8")); await I.runAsync("DALL");

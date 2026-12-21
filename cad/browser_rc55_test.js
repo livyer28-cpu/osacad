@@ -15,12 +15,12 @@ async function run(edition, port) {
  await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__NOSIGN=1;" });
  if (edition === "trial") await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__integ="1";window.AndroidBridge={edition:()=>"trial",trialIntegrity:()=>window.__integ,trialSync:()=>{},save:()=>"ok",saveB64:()=>"ok",shareLast:()=>"ok",openOrder:u=>{}};` });
 
- await send("Page.navigate", { url: URL }); await sleep(900); await E("localStorage.clear();localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.setItem('osacad_sign',JSON.stringify({asked:1}))"); await send("Page.navigate", { url: URL }); await sleep(1000);
+ await send("Page.navigate", { url: URL }); await sleep(900); await E("window.__lispPickAll=1;1"); await E("localStorage.clear();localStorage.setItem('osacad_demo_done','1');localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}));localStorage.setItem('osacad_sign',JSON.stringify({asked:1}))"); await send("Page.navigate", { url: URL }); await sleep(1000); await E("window.__lispPickAll=1;1");
  if (edition === "trial") { await E("window.__trialNet&&window.__trialNet(Date.now())"); await sleep(700); await E("(document.getElementById('trialnoteok')||{click(){}}).click()"); }
  await E("__lz('engine');1");
  const eds = edition === "trial" ? [null] : [null, "simple", "trades", "eng"];
  for (const ed of eds) {
-  if (ed) { await E("localStorage.setItem('osacad_edition_user','" + ed + "');1"); await send("Page.navigate", { url: URL }); await sleep(1000); await E("__lz('engine');1"); }
+  if (ed) { await E("localStorage.setItem('osacad_edition_user','" + ed + "');1"); await send("Page.navigate", { url: URL }); await sleep(1000); await E("window.__lispPickAll=1;1"); await E("__lz('engine');1"); }
   const tag = P("edition " + (ed || "default") + ": ");
   await E("doc.ents=[];doc.nid=1;doc.add({t:'LINE',a:[0,0],b:[5,0],layer:'0'});doc.add({t:'LINE',a:[0,2],b:[5,2],layer:'0'});sel.clear();draw();1");
   ok(tag + "erase is not lock-marked", (await E("!(window.__LK&&window.__LK('erase'))")) === true);

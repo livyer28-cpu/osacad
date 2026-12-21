@@ -5,9 +5,10 @@ thr('',/not a valid DXF/,'empty file refused');thr('hello world\nnot dxf',/not a
 thr('AutoCAD Binary DXF\r\n\x1a\x00\x00',/binary DXF/,'binary DXF refused');thr('AC1032\x00\x00\x00\x00',/DWG/,'DWG refused with DXF-only message');thr('0\nEOF\n',/not a valid DXF/,'EOF only refused');
 thr(good.replace(/\n0\nEOF\n?$/,'\n'),/damaged or cut short/,'DXF without EOF refused');
 const bom=C.loadDXF('\uFEFF'+good);ok(bom.ents.length===3,'BOM accepted');ok(C.loadDXF(good.replace(/\n/g,'\r\n')).ents.length===3,'CRLF accepted');
-const nan=C.loadDXF(good.replace(/\n10\n0\n/,'\n10\nabc\n'));ok(nan.ents.length===2&&nan.loss.some(x=>/invalid or out-of-range/.test(x)),'NaN coordinate entity skipped and reported as loss: '+nan.loss);
-const huge=C.loadDXF(good.replace(/\n10\n0\n/,'\n10\n1e400\n'));ok(huge.ents.length===2&&huge.loss.length===1,'1e400 skipped and reported');
-const big=C.loadDXF(good.replace(/\n10\n0\n/,'\n10\n5e9\n'));ok(big.ents.length===2,'out-of-range coordinate skipped');
+const mut=(v)=>{const i=good.indexOf('\nENTITIES\n');return good.slice(0,i)+good.slice(i).replace(/\n10\n0\n/,'\n10\n'+v+'\n')};
+const nan=C.loadDXF(mut('abc'));ok(nan.ents.length===2&&nan.loss.some(x=>/invalid or out-of-range/.test(x)),'NaN coordinate entity skipped and reported as loss: '+nan.loss);
+const huge=C.loadDXF(mut('1e400'));ok(huge.ents.length===2&&huge.loss.length===1,'1e400 skipped and reported');
+const big=C.loadDXF(mut('5e9'));ok(big.ents.length===2,'out-of-range coordinate skipped');
 let t='';try{C.toDXF(nan)}catch(e){t=e.message}ok(/blocked|lose/i.test(t),'saving after a lossy import is blocked unless reduced copy chosen');
 ok(!JSON.stringify(C.loadDXF(good).ents).match(/NaN|null/),'valid file has finite numbers only');
 // ids never collide after load

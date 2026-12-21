@@ -17,23 +17,23 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
  console.log("start");const DXF=JSON.stringify(fs.readFileSync(__dirname+"/plot_fixture.dxf","utf8"));
  await E('setLang("en")');await E("document.querySelector('#dock .dk[data-dk=\"file\"]').click();1");await sleep(250);
- console.log("A");ok("File ribbon has Convert",(await E("!!document.querySelector('#tray .tb[data-id=\"convert\"]')"))===true);
+ console.log("A");/* 0.31.264 moved «convert» into the premium group, so it is found there and not in the file tray any more */
+ ok("Convert is not in the file tray any more",(await E("!!document.querySelector('#tray .tb[data-id=\"convert\"]')"))===false);
+ await E("document.querySelector('#dock .dk[data-dk=\"premium\"]').click();1");await sleep(300);
+ ok("Convert is in the premium tray",(await E("!!document.querySelector('#tray .tb[data-id=\"convert\"]')"))===true);
+ await E("(function(){try{closeTray();}catch(e){} document.querySelector('#dock .dk[data-dk=\"file\"]').click();1; return 1})()");await sleep(250);
  await E("APP.ACT.convert();1");await sleep(60);
- console.log("B");ok("dialog shows both directions and the no-AutoCAD note",(await E("document.getElementById('conv_d2x').textContent+'|'+document.getElementById('conv_x2d').textContent"))==="DWG to DXF|DXF to DWG"&&/not been tested in AutoCAD/.test(await E("document.getElementById('convp').textContent")));
- // DXF to DWG: pick a DXF, then the Save DWG dialog (unit choice) must open
- await E("window.__NOSIGN=1;window.AndroidBridge={dwgNative(){return '1'}};doc.ents.length=0;document.getElementById('conv_x2d').click();1");await sleep(60);
- console.log("C");ok("dialog closes when a direction is chosen",(await E("!document.getElementById('convp')"))===true);
- await E("(()=>{const f=new File([new Blob(["+DXF+"])],'plan.dxf');const cp=convPending;convPending=null;conv={mode:cp.mode,name:f.name,t:Date.now()};openPicked(f);})()");await sleep(800);
- console.log("D");ok("DXF to DWG: file opened and the Save DWG dialog (explicit unit choice) is shown",(await E("doc.ents.length>0"))===true&&(await E("!!document.getElementById('wiz')&&/DWG/.test(document.getElementById('wiz').textContent)"))===true);
- await E("document.getElementById('wiz').remove();1");
+ console.log("B");ok("dialog offers one action, names what it really does, and says the original is unchanged",(await E("(document.getElementById('conv_d2x')||{}).textContent"))==="Open a DWG file and save it as DXF"&&!await E("!!document.getElementById('conv_x2d')")&&/does not change/.test(await E("document.getElementById('conv_d2x_n').textContent")));
+ // The removed conversion offers DXF immediately, without opening a picker.
+ ok("RC179: the DXF to DWG button is gone, so nothing promises a DWG write", (await E("!document.getElementById('conv_x2d')"))===true);
  // wrong type: DWG to DXF requested but a DXF picked
  await E("APP.ACT.convert();document.getElementById('conv_d2x').click();(()=>{const f=new File([new Blob(["+DXF+"])],'plan2.dxf');const cp=convPending;convPending=null;conv={mode:cp.mode,name:f.name,t:Date.now()};doc.ents.length=0;openPicked(f);})()");await sleep(800);
  ok("wrong file type: clear message, nothing saved",/Pick a DWG file/.test(await E("document.body.innerText")));
  // DWG to DXF: the open half is covered by browser_dwg_test (needs DWG fixtures). Here: after a DWG open, a DXF copy is saved.
  await E("doc.raw=[];doc.loss=[];doc.unsupported={};doc.xraw=undefined;window.__dl=[];window.dl=(n,t)=>{__dl.push(n+':'+t.length);return true};conv={mode:'dxf',name:'x.dwg',t:Date.now()};convAfter({name:'x.dwg'},'dwg');1");
- ok("DWG to DXF: DXF copy saved after the DWG opened",(await E("__dl.length===1&&/\\.dxf:\\d+/.test(__dl[0])"))===true);
+ ok("DWG to DXF opens the DXF filename step after the DWG opened",(await E("!!document.getElementById('expname')&&__dl.length===0"))===true);
  await E("window.__dl=[];conv={mode:'dxf',name:'x.dwg',t:Date.now()-200000};convAfter({name:'x.dwg'},'dwg');1");ok("stale request never saves",(await E("__dl.length===0"))===true);
  await E("conv={mode:'dxf',name:'x.dwg',t:Date.now()};convAfter({name:'other.dwg'},'dwg');1");ok("other file never saves",(await E("__dl.length===0"))===true);
- for(const lg of ["ar","fr"]){await E('setLang("'+lg+'")');await E("APP.ACT.convert();1");ok(lg+" dialog text",(await E("document.getElementById('conv_d2x').textContent.length>3&&document.getElementById('convp').textContent.length>100"))===true);await E("document.getElementById('convclose').click();1");}
+ for(const lg of ["ar","fr"]){await E('setLang("'+lg+'")');await E("APP.ACT.convert();1");ok(lg+" dialog text",(await E("document.getElementById('conv_d2x').textContent.length>3&&document.getElementById('wiz').textContent.length>100"))===true);await E("document.getElementById('convclose').click();1");}
  console.log(log.join("\n"));ch.kill();process.exit(process.exitCode||0);
 })();

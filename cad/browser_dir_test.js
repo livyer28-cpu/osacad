@@ -29,8 +29,11 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   // every switch that could bend a direction off, so only the finger is left
   const st = async () => ev("(()=>{const q=id=>{const b=document.querySelector('#snapbar button[data-sb=\"'+id+'\"]');return b?b.getAttribute('aria-pressed'):null};return {snap:q('snap'),ortho:q('ortho'),polar:q('polar'),ang:localStorage.getItem('bldgen_anginc')}})()");
   for (let i = 0; i < 4; i++) { const s = await st(); if (s.snap === "true") await ev("APP.ACT.snap()"); if (s.ortho === "true") await ev("APP.ACT.ortho()"); if (s.polar === "true") await ev("APP.ACT.polar()"); if (s.ang && s.ang !== "0") await ev("APP.ACT.angInc()"); }
-  const s0 = await st();
-  ok("all direction switches off (snap " + s0.snap + ", ortho " + s0.ortho + ", polar " + s0.polar + ", angle snap " + s0.ang + ")", s0.snap === "false" && s0.ortho === "false" && s0.polar === "false" && (s0.ang === "0" || s0.ang === null));
+  /* RC173: the snap bar is only rendered while a drawing tool is active, so the test reads the app's own flags
+     (APP.flags()) instead of hunting for buttons that may not be in the DOM. */
+  const s0 = await ev("JSON.stringify(APP.flags())").then(j => JSON.parse(String(j)));
+  const s0btn = await st();
+  ok("all direction switches off (snap " + s0.snap + ", ortho " + s0.ortho + ", polar " + s0.polar + ", angle snap " + s0.angInc + ")", s0.snap === false && s0.ortho === false && s0.polar === false && (s0.angInc === 0 || s0.angInc === undefined));
   // screen -> world, the same transform the page uses
   const S2W = async (p) => ev("(()=>{const v=APP.view();return [((" + p[0] + ")-v.ox)/v.s,(v.oy-(" + p[1] + "))/v.s]})()");
   const ang = (a, b) => { let d = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (d < 0) d += 360; return d; };
@@ -49,10 +52,12 @@ const URL = "file://" + __dirname + "/cad.html", sleep = ms => new Promise(r => 
   await ev("APP.setTool('LINE')"); await sleep(60);
   await ev("APP.tap([" + P1 + "])"); await sleep(60);
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: P1[0] + 5, y: P1[1] + 200, button: "none", pointerType: "mouse" }); await sleep(120);
-  const hudTxt = await ev("(()=>{const h=document.getElementById('hud');return h&&h.style.display!=='none'?h.textContent:'(hidden)'})()");
+  /* RC172: the floating coordinate/angle box is gone from the app, so this test records that no such element
+     exists at all instead of reading its text. */
+  const hudTxt = await ev("(()=>document.getElementById('hud')?'present':'none')()");
   await ev("APP.tap([" + P2 + "])"); await sleep(120);
   L = await lastLine();
-  ok("a pointer standing elsewhere (HUD '" + hudTxt + "') does not bend the next segment (drawn " + (L ? norm(ang(L.a, L.b)).toFixed(4) : "-") + "\u00b0 vs tap " + wantAng.toFixed(4) + "\u00b0)", L && Math.abs(norm(ang(L.a, L.b)) - wantAng) < 1e-6);
+  ok("a pointer standing elsewhere (hud " + hudTxt + ") does not bend the next segment (drawn " + (L ? norm(ang(L.a, L.b)).toFixed(4) : "-") + "\u00b0 vs tap " + wantAng.toFixed(4) + "\u00b0)", L && Math.abs(norm(ang(L.a, L.b)) - wantAng) < 1e-6);
   // 3. typed length, no angle: length is the typed one, direction still the tap
   await ev("APP.setTool('LINE')"); await sleep(60);
   await ev("APP.tap([" + P1 + "])"); await sleep(60);

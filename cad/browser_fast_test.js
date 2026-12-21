@@ -75,7 +75,9 @@ const CAD = process.env.CADFILE || (__dirname + "/cad.html"), URL = "file://" + 
   ok("magnifier row hidden", (await vis("loupeRow")) === false);
   ok("assistant row hidden", (await vis("assistbtn")) === false);
   const quick = await E("Array.from(document.querySelectorAll('#quickrow button')).filter(b=>b.style.display!=='none').map(b=>b.dataset.q)");
-  ok("quick row keeps only about and guide (" + quick.join(",") + ")", quick.length === 2 && quick.includes("about") && quick.includes("guide"));
+  /* 0.31.258 (Osama): «دليل الاستخدام» left the quick row and became the last row of the list, so the quick row keeps About only */
+  ok("quick row keeps only about (" + quick.join(",") + ")", quick.length === 1 && quick.includes("about"));
+  ok("the guide is the last row of the list", (await E("(function(){const g=document.getElementById('guidebtn'); return !!g && !!g.parentElement && g.parentElement.id==='pop'})()")) === true);
   const menuIds = await E("Array.from(document.querySelectorAll('#pop button')).filter(b=>b.style.display!=='none').map(b=>b.dataset.t||b.dataset.b).filter(Boolean)");
   const badMenu = gone.filter(x => menuIds.includes(x));
   ok("menu shows no stripped tool (still there: " + badMenu.join(",") + ")", badMenu.length === 0);

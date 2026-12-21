@@ -10,8 +10,8 @@ const URL="file://"+__dirname+"/cad.html",sleep=ms=>new Promise(r=>setTimeout(r,
  await send("Page.enable");await send("Emulation.setDeviceMetricsOverride",{width:412,height:860,deviceScaleFactor:2,mobile:true});
  const shot=async n=>{const r=await send("Page.captureScreenshot",{format:"png"});fs.writeFileSync((process.env.SHOTDIR||"/tmp/")+n,Buffer.from(r.result.data,"base64"))};
  const log=[];const ok=(n,c)=>{log.push((c?"PASS ":"FAIL ")+n);if(!c)process.exitCode=1};
- await send("Page.navigate",{url:URL});await sleep(1000);
- await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800);
+ await send("Page.navigate",{url:URL});await sleep(1000); await E("window.__lispPickAll=1;1");
+ await E("localStorage.clear();localStorage.setItem('osacad_profile',JSON.stringify({asked:1,role:null}))");await send("Page.navigate",{url:URL});await sleep(800); await E("window.__lispPickAll=1;1");
  await E('setLang("en")');
 
  const pr=async()=>E("lispPend?lispPend.req.kind+'|'+document.getElementById('lispbarmsg').textContent:'none'");
