@@ -56,3 +56,11 @@ Result on the page: rows no longer overlap, but the block came out unreadable (~
 6. DXF: write LAYOUT + VIEWPORT with real values, or state the limitation plainly; read them back instead of discarding.
 7. The plot path must consume the new transform (and that is what fixes the A3 title block size).
 8. Language table entries for every new string in ar/en/fr.
+
+## Layout test count (so an old figure is not read as a contradiction)
+The layout suite's own count is the number `node cad/layout_test.js` prints (`LAYOUT_TESTS pass=N fail=M`). It grew from 11 to 12 when `viewport_fill` was added, and to 14 with the tab-strip tests. Any older note that says 11 is a snapshot of an earlier run, not a contradiction: the suite is the source of truth.
+
+## The generated project holds FOURTEEN sheets, not nine — measured 21/12 14:47
+`SHEETS.length = 14` on the default project (2739 entities). Entities whose anchor lies in each sheet's box:
+0 EXCAVATION PLAN (extent only) 22 ents / 10 texts · 1 COLUMN GRID & FOUNDATION 234/74 · 2 FLOOR PLAN LEVEL 1 424/45 · 3 FLOOR PLAN LEVEL 2 407/48 · 4 SECTION A-A 58/13 · 5 SOUTH ELEVATION 44/8 · 6 SCHEDULES & QUANTITIES 283/207 · 7 DESIGN ACCEPTANCE MATRIX 160/128 · 8 FRAMING PLAN L1 115/73 · 9 FRAMING PLAN L2 115/73 · 10 COLUMN SCHEDULE 89/67 · 11 REBAR SCHEDULE & QUANTITIES 601/500 · 12 STRUCTURAL DESIGN BASIS 48/44 · 13 REVIEW CHECKLIST 105/75.
+Sheet 0 really is empty by design ("extent only"): a box and ten texts. A viewport that targets it shows exactly the frame + three lines that the A3 render showed. Use sheet 2 (FLOOR PLAN LEVEL 1) for any render that must show a real plan. The earlier "nine sheets in one document" note was wrong; the nine came from a different count (plot pages at 1:100), not from SHEETS.
