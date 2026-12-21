@@ -5,11 +5,12 @@
 - Build date: 2026-12-21
 - Branch: `release/0.31.590` (read-only snapshot, do not develop here)
 - Tag: `v0.31.590`
-- Source tree: 701 files (`cad/`, `android/`, `app/`, `docs/`, `tools/`, `ship.sh`, `sign_release.sh`, `CHANGES.md`, `README.md`). `SHA256SUMS` lists 699 of them and all 699 verify; the two it does not list are the two `SHA256SUMS` files themselves.
-- Source archive (the zip this branch was unpacked from): sha256 `a0787cfe6f1c3e6460c316ded1afc16003b52c0edd58b7dbedc358680f4ad01e`, attached to the GitHub Release `v0.31.590`.
+- Source tree: 701 files. `SHA256SUMS` lists 699 of them and all 699 verify; the two it does not list are the two `SHA256SUMS` files themselves.
+- Source archive (the zip this branch was unpacked from): sha256 `3a39560901175e0edb7942b0123bc1aa62208c2e52bd7f35bcfd92a6ce60801d`, attached to the GitHub Release `v0.31.590`.
 - APK: `OSACAD-0.31.590.apk`, sha256 `9643491f304530924ee90ef59d9de4a1c5b34395e3b78bfd45f477d01e3f61df`, attached to the same Release.
 - `cad/cad.html` in this tree is byte-identical to `assets/cad.html` inside the APK (sha256 `4112e6b410d2d5749df5a7ddcf23a261c25a81bd3c2fe84422c8e5714bc545cd`).
 - No keystore, password, key or token is stored in this repository. Release signing reads `BLDGEN_KS` and `BLDGEN_KS_PASS` from the build environment.
+- `CHANGES.md` in this tree now carries a dated entry for each version from 0.31.586 to 0.31.590, so the source changelog and these notes agree.
 
 ## What changed in 0.31.590
 

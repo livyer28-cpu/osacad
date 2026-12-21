@@ -1,5 +1,58 @@
 # Changes
 
+## 0.31.590 (versionCode 619) - 2026-12-21
+- **One normalisation before the save comparison.** `l`/`layer`, `p`/`x`/`y`, an all-zero bulge, the default extrusion
+  and a handle are folded to one shape in `cdCanon`, and the comparison only ever sees that shape. A synonym added later
+  goes in one place instead of coming back as a false difference. Measured on the tester's 2,739-entity villa: save,
+  open, save, open - 2,739 in and 2,739 out on both cycles, zero missing, zero extra, same type counts.
+- **A TEXT carrying `x`/`y` instead of `p` used to throw** and the file would not open at all. The point is normalised to
+  `p` on the way in (`add`) and again on the way out (`toDXF`), for a drawing that reached the document without passing
+  through `add`. Measured: such a text opens, saves and comes back at the same point.
+- **Unit conversion on open, never silent.** A file declaring anything other than millimetres is converted, and the
+  opened line carries the note with the unit and the factor - not a separate message the next line would wipe. Measured
+  on test-plan.dxf with its header changed to metres: 10.679748 -> 10679.748, `doc.insunits` 4, and the line reads
+  «الملف معلن m — اتحول للملّيمتر (×1000)». `$INSUNITS` is 4 on the import path, the save path and the share path.
+- Regression: 19 checks, all green on this page (save_cycles, gate_synonyms, text_xy, unit_convert are new).
+- Deferred: the stamp as a drawn entity on S-STAMP with XDATA, net clear height R15, column protrusion as a warning,
+  blocker-versus-warning in the generator messages, generator room areas by room type, a second DXF reader, structure
+  checks (AC1015, file size, write to a temp file then rename).
+
+## 0.31.589 (versionCode 618) - 2026-12-21
+- Built and superseded before delivery: it carried the `x`/`y` text fix and was replaced by 0.31.590, which adds the
+  field-synonym normalisation on top. Nothing was handed out from this version.
+
+## 0.31.588 (versionCode 617) - 2026-12-21
+- **The villa project could not be saved.** The comparison leaned on the handle, which the writer renumbers on every
+  save (1000 in the drawing, 1157 in the file), so every handled entity counted as missing and extra at once - 928 and
+  928. TEXT carries its point twice, as `p` and as `x`/`y`, and a polyline's all-zero bulge array and a circle's default
+  extrusion are written as nothing because they are the defaults. Handles are ignored, `x`/`y` are dropped when `p` is
+  there, and those two defaults are treated as absent. Measured: 1,879-entity villa, two cycles, zero missing, zero
+  extra, max delta 0.000e+0.
+- The share path now writes `$INSUNITS` 4 like the save path; it was writing 0 (unitless) for a drawing made in the app.
+- Deferred: converting on read when an imported file declares another unit, and telling the user.
+
+## 0.31.587 (versionCode 616) - 2026-12-21
+- **0.31.586 blocked the save of every drawing made inside the app.** The gate compared the field sets both ways, and
+  the read-back carries a handle the in-memory entity never had, so an app-drawn line never matched itself ("missing 42,
+  extra 42"). The comparison now walks only the fields the drawing itself carries. The two real files never showed it
+  because they come in from a DXF and already carry handles.
+- Max delta is recorded with `toExponential` instead of three decimals: the real round-trip error on the two files is
+  0.000e+0, and a synthetic file at 1e6 m with 13 decimals moves 4.657e-10 - exactly what `toFixed(9)` can introduce,
+  which three decimals had hidden.
+- The 2,032-entity file is measured outside the normal save path (write with `allowLoss`, read back, compare): 2,032 in,
+  2,032 out, zero delta over 7,056 compared values. The loss guard still blocks its ordinary save over MTEXT kept
+  verbatim, and that is stated in the build report rather than hidden.
+
+## 0.31.586 (versionCode 615) - 2026-12-21
+- **Recent row on the start screen** (his spec): each row carries a real picture of the drawing, when it was opened and
+  how big the stored copy is. The picture is taken from the drawing's own ink box on the painted canvas and scaled to
+  fill the card; it used to keep the phone screen's shape and came out as a 59-pixel column at 0.2% ink. Measured after
+  the change: 5.6% on test-plan.dxf, 13.2% on the villa file.
+- **Save verification gate**: the DXF is written, read back and compared with the drawing that produced it, and the save
+  is refused when an element is missing, an element was added, or a number is non-finite.
+- Regression: dxf_open_ink and save_gate added to the every-build set.
+- `CHANGES.md` resumes here: it had been left at 0.31.267 (versionCode 328).
+
 ## 0.31.267 (versionCode 328) - not built yet
 - **The parent's four decisions on the stick, all in** (2026-12-16): (1) it takes the finger only in a command that
   wants a point (`joyToolActive`, `JOY_DIST_TOOLS`), so one finger pans the drawing as always in every other command;
