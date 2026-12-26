@@ -18,7 +18,7 @@
 1. نزّل ملف الـAPK من اللينك اللي فوق.
 2. افتح الملف، ولو الأندرويد سأل، اسمح بالتثبيت من المصدر ده.
 3. محتاج أندرويد 7.0 أو أحدث.
-4. لو عندك نسخة قديمة من التطبيق متثبتة، امسحها الأول وبعدين ثبّت، لأن مفتاح التوقيع اتغير.
+4. لو نسختك أقدم من 0.32.0-803 امسحها الأول، ومن 0.32.0-803 وطالع ثبّت فوقها كتحديث.
 
 ---
 
@@ -42,7 +42,7 @@ Languages: Arabic · English · French
 1. Download the APK from the link above.
 2. Open the file and, if Android asks, allow installing from this source.
 3. Requires Android 7.0 or newer.
-4. If an older copy of the app is already installed, uninstall it first and then install, because the signing key changed.
+4. If your copy is older than 0.32.0-803, uninstall it first; from 0.32.0-803 onward, install over it as an update.
 
 ---
 
@@ -66,4 +66,4 @@ Langues : arabe · anglais · français
 1. Téléchargez le fichier APK depuis le lien ci-dessus.
 2. Ouvrez le fichier et, si Android le demande, autorisez l'installation depuis cette source.
 3. Nécessite Android 7.0 ou une version plus récente.
-4. Si une ancienne copie de l'application est déjà installée, désinstallez-la d'abord puis installez, car la clé de signature a changé.
+4. Si votre copie est antérieure à 0.32.0-803, désinstallez-la d'abord ; à partir de 0.32.0-803, installez par-dessus en mise à jour.
