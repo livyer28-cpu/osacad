@@ -7,10 +7,10 @@
 
 ## آخر إصدار
 
-**0.32.0-1040**
+**0.32.0-1261**
 
-- صفحة الإصدار: https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1040
-- ملف التطبيق (APK): https://github.com/livyer28-cpu/osacad/releases/download/v0.32.0-1040/OSACAD-0.32.0-1040.apk
+- صفحة الإصدار: https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1261
+- صفحة التحميل: https://osacad-download.osacad.workers.dev/dl
 - كل الإصدارات: https://github.com/livyer28-cpu/osacad/releases
 
 ## التثبيت
@@ -31,10 +31,10 @@ Languages: Arabic · English · French
 
 ## Current release
 
-**0.32.0-1040**
+**0.32.0-1261**
 
-- Release page: https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1040
-- App file (APK): https://github.com/livyer28-cpu/osacad/releases/download/v0.32.0-1040/OSACAD-0.32.0-1040.apk
+- Release page: https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1261
+- Download page: https://osacad-download.osacad.workers.dev/dl
 - All releases: https://github.com/livyer28-cpu/osacad/releases
 
 ## Install
@@ -55,10 +55,10 @@ Langues : arabe · anglais · français
 
 ## Version actuelle
 
-**0.32.0-1040**
+**0.32.0-1261**
 
-- Page de la version : https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1040
-- Fichier de l'application (APK) : https://github.com/livyer28-cpu/osacad/releases/download/v0.32.0-1040/OSACAD-0.32.0-1040.apk
+- Page de la version : https://github.com/livyer28-cpu/osacad/releases/tag/v0.32.0-1261
+- Page de téléchargement : https://osacad-download.osacad.workers.dev/dl
 - Toutes les versions : https://github.com/livyer28-cpu/osacad/releases
 
 ## Installation
