@@ -1,0 +1,58 @@
+name: emulator-ui-batch
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: APK download URL
+        required: true
+        default: https://github.com/livyer28-cpu/osacad-downloads/releases/download/v0.32.0-1261/OSACAD-0.32.0-1261.apk
+      build_label:
+        description: Build label recorded with the results
+        required: true
+        default: "1261"
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          mkdir -p out
+          curl -fL -o app.apk "$APK_URL"
+          ls -l app.apk
+          sha256sum app.apk | tee out/apk_sha256.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator UI batch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -x
+            adb wait-for-device
+            adb install -r app.apk
+            adb shell pm list packages | grep -i osacad
+            adb shell monkey -p com.bldgen.osacad -c android.intent.category.LAUNCHER 1 || true
+            sleep 12
+            echo "${{ inputs.build_label }}" > out/build.txt
+            adb shell dumpsys window | grep -E 'mCurrentFocus' | head -3 | tee out/focus_launch.txt
+            python3 ui_probe.py labels.json
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-batch-${{ inputs.build_label }}
+          path: out
+          if-no-files-found: warn
